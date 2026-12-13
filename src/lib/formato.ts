@@ -182,11 +182,11 @@ export function normalizarPatente(texto: string): string {
 }
 
 /**
- * A dónde se lleva la 9 de Julio un contenedor del punto verde. El nodo es la
- * Planta de Valorización; San Felipe, el relleno. El orden es el de la pantalla.
+ * A dónde se lleva la 9 de Julio un contenedor del punto verde. El nodo es el
+ * de reciclaje del ex matadero; San Felipe, el relleno. El orden es el de la pantalla.
  */
 export const ETIQUETA_DESTINO_CONTENEDOR: Record<string, string> = {
-  nodo: 'Nodo · Planta de Valorización',
+  nodo: 'Nodo de reciclaje — Ex Matadero',
   san_felipe: 'San Felipe',
   huerta: 'Planta de Valorización — Huerta',
   otro: 'Otro',

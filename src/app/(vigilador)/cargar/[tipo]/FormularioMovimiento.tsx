@@ -285,6 +285,9 @@ export default function FormularioMovimiento({
   const [destinoTexto, setDestinoTexto] = useState('')
   const [destinosEscritos, setDestinosEscritos] = useState<string[]>([])
   const [autoriza, setAutoriza] = useState('')
+  // Mientras la coordinación no cargue a nadie con el rol de autorizante, la
+  // salida no lo pide: una lista vacía obligatoria no deja registrar nada.
+  const hayAutorizantes = listas.autorizantes.length > 0
   const [vehiculo, setVehiculo] = useState('')
   const [chofer, setChofer] = useState('')
   const [observaciones, setObservaciones] = useState('')
@@ -439,7 +442,7 @@ export default function FormularioMovimiento({
       if (destino === OTRO_DESTINO && !destinoTexto.trim()) {
         campos.destinoTexto = 'Escribí a dónde va.'
       }
-      if (!autoriza) campos.autoriza = 'Falta quién autoriza la salida.'
+      if (hayAutorizantes && !autoriza) campos.autoriza = 'Falta quién autoriza la salida.'
     }
 
     return campos
@@ -1015,6 +1018,7 @@ export default function FormularioMovimiento({
             />
           )}
 
+          {hayAutorizantes && (
           <div className="campo" data-recorrido="autoriza">
             <label htmlFor="autoriza">Quién autoriza</label>
             <select
@@ -1031,6 +1035,7 @@ export default function FormularioMovimiento({
             </select>
             {campos.autoriza && <span className="error">{campos.autoriza}</span>}
           </div>
+          )}
         </>
       )}
 

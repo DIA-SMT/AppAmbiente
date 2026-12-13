@@ -9,6 +9,7 @@ import { sesionActual } from '@/lib/sesion'
 import type { PedidoRecambio } from '@/lib/tipos'
 import BotonPedido, { type PedidoAbierto } from './BotonPedido'
 import estilos from './contenedores.module.css'
+import { exigirQuienCarga } from '@/lib/quienCarga'
 
 export const dynamic = 'force-dynamic'
 
@@ -79,6 +80,7 @@ function comoAbierto(pedido: PedidoRecambio, perfilId: string): PedidoAbierto {
 export default async function Contenedores() {
   const sesion = await sesionActual()
   if (!sesion) redirect('/ingresar')
+  await exigirQuienCarga()
 
   // Las tres consultas adentro de una sola transacción. Antes eran tres —el
   // sitio primero, y las otras dos después de mirarlo—, y cada transacción

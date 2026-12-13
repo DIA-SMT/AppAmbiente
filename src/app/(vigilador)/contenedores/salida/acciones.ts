@@ -11,6 +11,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { registrarSalidaContenedor } from '@/lib/salidasContenedor'
+import { FALTA_NOMBRE, quienCarga } from '@/lib/quienCarga'
 import { sesionActual } from '@/lib/sesion'
 import type { SalidaContenedorNueva } from '@/lib/tipos'
 
@@ -26,7 +27,10 @@ export async function anotarSalida(datos: SalidaContenedorNueva): Promise<Estado
   const sesion = await sesionActual()
   if (!sesion) redirect('/ingresar')
 
-  const hecho = await registrarSalidaContenedor(sesion, datos)
+  const registradoPor = await quienCarga()
+  if (!registradoPor) return { error: FALTA_NOMBRE }
+
+  const hecho = await registrarSalidaContenedor(sesion, datos, registradoPor)
   if (!hecho.ok) return { error: hecho.error, campos: hecho.campos }
 
   revalidatePath('/contenedores/salida')

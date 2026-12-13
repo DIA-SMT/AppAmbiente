@@ -180,6 +180,7 @@ const COLUMNAS_MOVIMIENTOS: Columna[] = [
   { titulo: 'Cantidad', ancho: 12, formato: DECIMALES, alinear: 'right' },
   { titulo: 'Unidad', ancho: 14 },
   { titulo: 'Equivalente m³', ancho: 15, formato: DECIMALES, alinear: 'right' },
+  { titulo: 'Cargó', ancho: 24 },
   { titulo: 'Estado', ancho: 11, alinear: 'center' },
 ]
 
@@ -228,6 +229,8 @@ export function hojaDeMovimientos(
       // Sin factor de conversión el equivalente no existe: mejor vacío que un
       // cero que se sumaría como si fuera un dato.
       item.factor_m3 === null ? null : aNumero(item.equivalente_m3),
+      // El nombre que escribió quien cargó; si no hay, la cuenta con la que entró.
+      movimiento?.registrado_por ?? movimiento?.cargado_por_nombre ?? null,
       ETIQUETA_ESTADO[item.estado] ?? item.estado,
     ]
     pintarFilaDeDatos(hoja, numeroFila, COLUMNAS_MOVIMIENTOS, item.estado === 'anulado')

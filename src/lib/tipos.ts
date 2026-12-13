@@ -231,6 +231,8 @@ export interface MovimientoNuevo {
   vecino?: VecinoDelCelular | null
   entidad_nueva?: { nombre: string; tipo: string } | null
   observaciones?: string | null
+  /** El nombre que escribió al empezar el turno quien lo carga. */
+  registrado_por?: string | null
   /** Generado en el celular. Evita duplicar si el envío se reintenta. */
   client_uuid: string
 }
@@ -265,6 +267,8 @@ export interface MovimientoListado {
   vigilador_nombre: string | null
   cargado_por_nombre: string | null
   cargado_por_id: string
+  /** El nombre que escribió quien lo cargó. La cuenta del punto no dice quién. */
+  registrado_por: string | null
   items: number
   materiales: string | null
   cantidad_total: number | null

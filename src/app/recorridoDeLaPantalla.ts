@@ -52,7 +52,7 @@ const DEL_PANEL: Pantallas = {
     { destino: 'datos', titulo: 'Los datos', texto: 'Flujo, punto, de dónde vino y adónde fue, el vehículo, el chofer, quién lo autorizó y las observaciones. «Sin datos» marca a un vecino que no quiso dejarlos.' },
     { destino: 'materiales', titulo: 'Materiales', texto: 'Qué se movió, en qué cantidad y a cuántos m³ equivale. Un mismo movimiento puede traer varios materiales.' },
     { destino: 'origen', titulo: 'De qué pila salió', texto: 'En una salida de compost: la pila de la que salió, cómo se armó, cuántas veces se volteó y cuánto maduró. El botón abre la ficha de la pila.' },
-    { destino: 'registro', titulo: 'Quién y cuándo', texto: 'Quién lo cargó, el vigilador de turno y cuándo se registró. Si se anuló, también quién lo hizo, cuándo y por qué.' },
+    { destino: 'registro', titulo: 'Quién y cuándo', texto: 'Quién lo cargó —el nombre que escribió al empezar el turno— y cuándo se registró. Si se anuló, también quién lo hizo, cuándo y por qué.' },
     { destino: 'anular', titulo: 'Anular', texto: 'Si se cargó mal, anulalo escribiendo el motivo y confirmando. No se borra: queda con el motivo y tu nombre, y deja de sumar en los totales y en la exportación.' },
   ],
   '/trazabilidad': [
@@ -188,6 +188,7 @@ const DEL_PUNTO: Pantallas = {
   '/turno': [
     { destino: 'pantalla', titulo: 'Tu turno', texto: 'Desde acá cargás todo lo del turno. Tocá el botón de lo que pasó y completá la pantalla que se abre.' },
     { destino: 'pendientes', titulo: 'Sin subir', texto: 'Lo que se cargó sin señal quedó guardado en el celular y sube solo cuando vuelve. Si ya hay señal y sigue acá, tocá «Subir ahora».' },
+    { destino: 'quien', titulo: 'Quién carga', texto: 'Tu nombre va con todo lo que cargues en el turno. Si el celular lo pasa a otra persona, que toque «No soy yo» y escriba el suyo.' },
     { destino: 'ingreso', titulo: 'Lo que entra', texto: 'Tocalo cada vez que llega material: qué es, cuánto y de dónde viene.' },
     { destino: 'salida', titulo: 'Lo que sale', texto: 'Tocalo cuando alguien se lleva material: qué es, cuánto y quién se lo lleva o a dónde va.' },
     { destino: 'conteo', titulo: 'Conteo del día', texto: 'El total de vecinos que vinieron, en un solo número. Es para cuando se cuenta en papel o el día no se pudo cargar de a uno.' },

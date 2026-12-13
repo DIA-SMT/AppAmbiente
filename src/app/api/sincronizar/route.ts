@@ -8,6 +8,7 @@
  */
 import { crearMovimiento } from '@/lib/datos'
 import { esquemaMovimiento } from '@/lib/cola'
+import { quienCarga } from '@/lib/quienCarga'
 import { sesionActual } from '@/lib/sesion'
 
 export const dynamic = 'force-dynamic'
@@ -27,7 +28,10 @@ export async function POST(pedido: Request) {
     )
   }
 
-  const alta = await crearMovimiento(sesion, leido.data)
+  // Acá no se rechaza sin nombre: lo que quedó en la cola de antes de que se
+  // pidiera se perdería. Si no lo trae, va el de la cookie, si hay.
+  const registrado_por = leido.data.registrado_por ?? (await quienCarga())
+  const alta = await crearMovimiento(sesion, { ...leido.data, registrado_por })
   if (!alta.ok) {
     return Response.json({ ok: false, error: alta.error }, { status: 422 })
   }

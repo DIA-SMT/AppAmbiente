@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation'
 import { verificarAcceso } from '@/lib/acceso'
 import { cerrarSesion, crearCookieDeSesion } from '@/lib/sesion'
+import { olvidarQuienCarga } from '@/lib/quienCarga'
 
 export interface EstadoIngreso {
   error?: string
@@ -63,6 +64,8 @@ export async function ingresar(
     nombre: r.perfil.nombre,
     sesion_horas: r.perfil.sesion_horas,
   })
+  // Entrar de nuevo es empezar otro turno: el nombre se vuelve a escribir.
+  await olvidarQuienCarga()
 
   // Quien todavía no cargó su correo o sigue con la contraseña con la que le
   // crearon la cuenta va a parar a /cuenta, pero eso lo decide el portón del
@@ -73,5 +76,6 @@ export async function ingresar(
 
 export async function salir() {
   await cerrarSesion()
+  await olvidarQuienCarga()
   redirect('/ingresar')
 }

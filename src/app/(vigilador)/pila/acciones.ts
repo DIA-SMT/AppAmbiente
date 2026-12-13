@@ -14,6 +14,7 @@ import { consultarConSesion } from '@db/sesion'
 import { registrarControl } from '@/lib/datos'
 import { hora, numero } from '@/lib/formato'
 import { UUID } from '@/lib/recursos'
+import { FALTA_NOMBRE, quienCarga } from '@/lib/quienCarga'
 import { sesionActual } from '@/lib/sesion'
 
 export interface EstadoControl {
@@ -55,10 +56,14 @@ export async function anotarControl(
     return { error: 'Escribí la temperatura para poder anotarla.' }
   }
 
+  const registrado_por = await quienCarga()
+  if (!registrado_por) return { error: FALTA_NOMBRE }
+
   const alta = await registrarControl(sesion, {
     pila_id: pilaId,
     tipo: que,
     valor: que === 'temperatura' ? valor : null,
+    registrado_por,
   })
   if (!alta.ok) return { error: alta.error }
 

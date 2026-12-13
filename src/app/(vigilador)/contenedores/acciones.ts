@@ -14,6 +14,7 @@ import { redirect } from 'next/navigation'
 import { consultarConSesion } from '@db/sesion'
 import { cancelarPedido, pedirRecambio } from '@/lib/datos'
 import { UUID } from '@/lib/recursos'
+import { FALTA_NOMBRE, quienCarga } from '@/lib/quienCarga'
 import { sesionActual, type Sesion } from '@/lib/sesion'
 
 export interface EstadoRecambio {
@@ -60,12 +61,16 @@ export async function pedirElRecambio(
     return { error: 'No se pudo identificar el contenedor. Recargá la pantalla.' }
   }
 
+  const registrado_por = await quienCarga()
+  if (!registrado_por) return { error: FALTA_NOMBRE }
+
   const cual = await comoSeLlama(sesion, contenedorId)
 
   const hecho = await pedirRecambio(sesion, {
     contenedorId,
     urgente,
     observaciones: String(observaciones ?? '').trim().slice(0, MAX_OBSERVACIONES),
+    registrado_por,
   })
   if (!hecho.ok) return { error: hecho.error }
 

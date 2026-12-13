@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { esquemaMovimiento } from '@/lib/cola'
 import { esBaseNoDisponible } from '@db/disponibilidad'
 import { crearMovimiento, mensajeDeError } from '@/lib/datos'
+import { FALTA_NOMBRE, quienCarga } from '@/lib/quienCarga'
 import { sesionActual } from '@/lib/sesion'
 
 export interface EstadoAlta {
@@ -33,7 +34,12 @@ export async function registrarMovimiento(
       return { error: 'El movimiento llegó incompleto. Revisá los campos y probá de nuevo.' }
     }
 
-    const alta = await crearMovimiento(sesion, leido.data)
+    // Lo trae el formulario; si no, el de la cookie. Sin ninguno de los dos no
+    // se registra: quién carga es obligatorio.
+    const registrado_por = leido.data.registrado_por ?? (await quienCarga())
+    if (!registrado_por) return { error: FALTA_NOMBRE }
+
+    const alta = await crearMovimiento(sesion, { ...leido.data, registrado_por })
     if (!alta.ok) return { error: alta.error }
     numero = alta.numero
   } catch (e) {

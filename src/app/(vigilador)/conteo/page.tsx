@@ -8,6 +8,7 @@ import {
 import { DIAS_DE_CONTEO_PARA_ATRAS } from '@/lib/reglas'
 import { sesionActual } from '@/lib/sesion'
 import FormularioConteo, { type DiaDelConteo } from './FormularioConteo'
+import { exigirQuienCarga } from '@/lib/quienCarga'
 
 export const dynamic = 'force-dynamic'
 
@@ -58,6 +59,7 @@ function conMayuscula(texto: string): string {
 export default async function ConteoDelDia() {
   const sesion = await sesionActual()
   if (!sesion) redirect('/ingresar')
+  await exigirQuienCarga()
 
   // Una sola transacción para las dos consultas. Abrir una cuesta cuatro viajes
   // a la base (BEGIN, poner la identidad, la consulta, COMMIT) y el pool

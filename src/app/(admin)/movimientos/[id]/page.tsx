@@ -212,8 +212,13 @@ export default async function PantallaMovimiento({
         <ul className="lista">
           <li>
             <span className="etiqueta">Lo cargó</span>
-            <div className="fuerte">{m.cargado_por_nombre ?? '—'}</div>
-            <div className="menor gris">{fechaHora(m.creado_en)}</div>
+            {/* El nombre que escribió en el turno; sin él, la cuenta, que en el
+                panel es de una persona y en un punto es la del punto. */}
+            <div className="fuerte">{m.registrado_por ?? m.cargado_por_nombre ?? '—'}</div>
+            <div className="menor gris">
+              {m.registrado_por && m.cargado_por_nombre ? `Con la cuenta ${m.cargado_por_nombre} · ` : ''}
+              {fechaHora(m.creado_en)}
+            </div>
           </li>
           <li>
             <span className="etiqueta">Vigilador de turno</span>

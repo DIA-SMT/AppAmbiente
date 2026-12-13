@@ -75,6 +75,12 @@ export interface MovimientoDelCelular {
   autorizado_por_id?: string | null
   vigilador_id?: string | null
   observaciones?: string | null
+  /**
+   * Quién lo cargó, tal como lo escribió al empezar el turno. Viaja con el
+   * movimiento y no se lee al subirlo: lo que quedó en la cola sin señal sube
+   * con el nombre de quien lo cargó, aunque para entonces sea otro el de turno.
+   */
+  registrado_por?: string | null
   client_uuid: string
 }
 
@@ -191,6 +197,7 @@ function leer(valor: unknown): MovimientoDelCelular {
     autorizado_por_id: opcional(m.autorizado_por_id, uuid),
     vigilador_id: opcional(m.vigilador_id, uuid),
     observaciones: opcional(m.observaciones, (v) => texto(v, 500)),
+    registrado_por: opcional(m.registrado_por, (v) => texto(v, 80)),
     client_uuid: uuid(m.client_uuid),
   }
 }

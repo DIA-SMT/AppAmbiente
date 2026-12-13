@@ -7,6 +7,7 @@ import { sesionActual } from '@/lib/sesion'
 import type { EstadoPila, FilaPila } from '@/lib/tipos'
 import ControlRapido from './ControlRapido'
 import estilos from './pila.module.css'
+import { exigirQuienCarga } from '@/lib/quienCarga'
 
 export const dynamic = 'force-dynamic'
 
@@ -52,6 +53,7 @@ function desdeCuando(pila: FilaPila): string {
 export default async function Pilas() {
   const sesion = await sesionActual()
   if (!sesion) redirect('/ingresar')
+  await exigirQuienCarga()
 
   // El tipo de sitio decide si esta pantalla existe, pero preguntarlo primero y
   // esperar la respuesta para recién ahí pedir las pilas son dos transacciones,

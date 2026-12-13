@@ -357,7 +357,12 @@ export default async function PantallaMovimientos({
                   <td>{m.origen_nombre ?? '—'}</td>
                   <td>{m.destino_nombre ?? '—'}</td>
                   <td className="mono">{m.patente ?? '—'}</td>
-                  <td>{m.cargado_por_nombre ?? '—'}</td>
+                  <td>
+                    {m.registrado_por ?? m.cargado_por_nombre ?? '—'}
+                    {m.registrado_por && m.cargado_por_nombre && (
+                      <div className="gris menor">{m.cargado_por_nombre}</div>
+                    )}
+                  </td>
                   <td>
                     <span className="fila" style={{ gap: 5, flexWrap: 'nowrap' }}>
                       {m.estado === 'anulado'

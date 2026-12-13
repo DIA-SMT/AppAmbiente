@@ -254,14 +254,14 @@ export async function crearMovimiento(
            destino_clase, destino_sitio_id, destino_entidad_id, destino_vecino_id, destino_detalle,
            vehiculo_id, chofer_id, autorizado_por_id, vigilador_id,
            tipo_valorizacion, vecino_sin_datos, observaciones, pila_id,
-           cargado_por_id, client_uuid
+           cargado_por_id, client_uuid, registrado_por
          ) values (
            $1, $2, $3, $4,
            $5, $6, $7, $8, $9,
            $10, $11, $12, $13, $14,
            $15, $16, $17, $18,
            $19, $20, $21, $22,
-           $23, $24
+           $23, $24, $25
          ) returning id, numero`,
         [
           datos.flujo, datos.tipo, sitioId, datos.ocurrido_en,
@@ -275,6 +275,7 @@ export async function crearMovimiento(
           datos.observaciones?.trim() || null,
           datos.pila_id ?? null,
           sesion.perfilId, datos.client_uuid,
+          datos.registrado_por?.trim() || null,
         ],
       )
 
@@ -368,7 +369,7 @@ const COLUMNAS_MOV = `
   origen_clase, origen_nombre, destino_clase, destino_nombre, destino_entidad_tipo,
   patente, vehiculo_tipo, chofer_nombre, autorizante_nombre, vigilador_nombre,
   cargado_por_nombre, cargado_por_id, items, materiales, cantidad_total,
-  unidad_nombre, unidad_plural, unidad_decimales`
+  unidad_nombre, unidad_plural, unidad_decimales, registrado_por`
 
 /**
  * Arma el WHERE de los filtros del listado. Devuelve texto y parámetros.
@@ -766,7 +767,8 @@ export async function pilaPorIdEnTx(tx: Conexion, id: string) {
       [id],
     ),
     tx.consultar<ControlDePila>(
-      `select c.id, c.pila_id, c.tipo, c.ocurrido_en, c.valor, c.observacion, p.nombre as registrado_por
+      `select c.id, c.pila_id, c.tipo, c.ocurrido_en, c.valor, c.observacion,
+              coalesce(c.registrado_por, p.nombre) as registrado_por
          from pila_controles c
          left join perfiles p on p.id = c.registrado_por_id
         where c.pila_id = $1
@@ -840,7 +842,11 @@ export async function trazabilidadDeSalidas(
 
 export async function registrarControl(
   sesion: Sesion,
-  datos: { pila_id: string; tipo: TipoControl; valor?: number | null; observacion?: string | null; ocurrido_en?: string },
+  datos: {
+    pila_id: string; tipo: TipoControl; valor?: number | null; observacion?: string | null; ocurrido_en?: string
+    /** El nombre que escribió al empezar el turno. Desde el panel no hace falta: la cuenta es de una persona. */
+    registrado_por?: string | null
+  },
 ): Promise<{ ok: boolean; error?: string }> {
   if ((datos.tipo === 'temperatura' || datos.tipo === 'humedad') && !Number.isFinite(Number(datos.valor))) {
     return { ok: false, error: 'Falta el valor: una temperatura o una humedad sin número no dice nada.' }
@@ -848,8 +854,8 @@ export async function registrarControl(
   try {
     await consultarConSesion(
       sesion,
-      `insert into pila_controles (pila_id, tipo, valor, observacion, ocurrido_en, registrado_por_id)
-       values ($1, $2, $3, $4, coalesce($5::timestamptz, now()), $6)`,
+      `insert into pila_controles (pila_id, tipo, valor, observacion, ocurrido_en, registrado_por_id, registrado_por)
+       values ($1, $2, $3, $4, coalesce($5::timestamptz, now()), $6, $7)`,
       [
         datos.pila_id,
         datos.tipo,
@@ -857,6 +863,7 @@ export async function registrarControl(
         datos.observacion?.trim() || null,
         datos.ocurrido_en ?? null,
         sesion.perfilId,
+        datos.registrado_por ?? null,
       ],
     )
     return { ok: true }
@@ -877,7 +884,11 @@ export async function registrarControl(
  */
 export async function guardarConteo(
   sesion: Sesion,
-  datos: { fecha: string; vecinos: number; observaciones?: string | null; sitioId?: string },
+  datos: {
+    fecha: string; vecinos: number; observaciones?: string | null; sitioId?: string
+    /** El nombre que escribió al empezar el turno. Si se corrige el día, queda el de quien corrigió. */
+    registrado_por?: string | null
+  },
 ): Promise<{ ok: boolean; error?: string; corregido?: boolean }> {
   const sitioId = sesion.rol === 'admin' ? datos.sitioId : sesion.sitioId
   if (!sitioId) return { ok: false, error: 'Falta indicar el punto.' }
@@ -893,14 +904,18 @@ export async function guardarConteo(
   try {
     const filas = await consultarConSesion<{ corregido: boolean }>(
       sesion,
-      `insert into conteos_diarios (sitio_id, fecha, vecinos, observaciones, cargado_por_id)
-       values ($1, $2::date, $3, $4, $5)
+      `insert into conteos_diarios (sitio_id, fecha, vecinos, observaciones, cargado_por_id, registrado_por)
+       values ($1, $2::date, $3, $4, $5, $6)
        on conflict (sitio_id, fecha) do update
          set vecinos = excluded.vecinos,
              observaciones = excluded.observaciones,
-             cargado_por_id = excluded.cargado_por_id
+             cargado_por_id = excluded.cargado_por_id,
+             registrado_por = excluded.registrado_por
        returning (xmax <> 0) as corregido`,
-      [sitioId, datos.fecha, cuantos, datos.observaciones?.trim() || null, sesion.perfilId],
+      [
+        sitioId, datos.fecha, cuantos, datos.observaciones?.trim() || null, sesion.perfilId,
+        datos.registrado_por ?? null,
+      ],
     )
     return { ok: true, corregido: filas[0]?.corregido ?? false }
   } catch (e) {
@@ -925,7 +940,7 @@ export async function conteosRecientesEnTx(
 
   return tx.consultar<ConteoDiario>(
     `select c.id, c.sitio_id, s.nombre as sitio_nombre, c.fecha, c.vecinos,
-            c.observaciones, p.nombre as cargado_por, c.creado_en, c.actualizado_en
+            c.observaciones, coalesce(c.registrado_por, p.nombre) as cargado_por, c.creado_en, c.actualizado_en
        from conteos_diarios c
        join sitios s on s.id = c.sitio_id
        left join perfiles p on p.id = c.cargado_por_id
@@ -1010,7 +1025,11 @@ export async function contenedoresDelSitio(
  */
 export async function pedirRecambio(
   sesion: Sesion,
-  datos: { contenedorId: string; urgente?: boolean; observaciones?: string | null },
+  datos: {
+    contenedorId: string; urgente?: boolean; observaciones?: string | null
+    /** El nombre que escribió al empezar el turno quien lo pide. */
+    registrado_por?: string | null
+  },
 ): Promise<{ ok: boolean; error?: string; yaPedido?: boolean }> {
   try {
     return await conSesion(sesion, async (tx) => {
@@ -1029,8 +1048,8 @@ export async function pedirRecambio(
 
       await tx.consultar(
         `insert into pedidos_recambio
-           (sitio_id, contenedor_id, material_id, urgente, observaciones, pedido_por_id)
-         values ($1, $2, $3, $4, $5, $6)`,
+           (sitio_id, contenedor_id, material_id, urgente, observaciones, pedido_por_id, registrado_por)
+         values ($1, $2, $3, $4, $5, $6, $7)`,
         [
           cont.sitio_actual_id,
           datos.contenedorId,
@@ -1038,6 +1057,7 @@ export async function pedirRecambio(
           datos.urgente ?? false,
           datos.observaciones?.trim() || null,
           sesion.perfilId,
+          datos.registrado_por ?? null,
         ],
       )
       return { ok: true }

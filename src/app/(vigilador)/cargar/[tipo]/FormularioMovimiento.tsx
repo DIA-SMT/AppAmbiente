@@ -259,6 +259,7 @@ export default function FormularioMovimiento({
   listas,
   pilas,
   ahora,
+  quienCarga,
 }: {
   tipo: 'ingreso' | 'salida'
   flujo: Flujo
@@ -266,6 +267,8 @@ export default function FormularioMovimiento({
   /** En un ingreso, las que están en formación; en una salida, las que se pueden despachar. */
   pilas: FilaPila[]
   ahora: string
+  /** El nombre que escribió al empezar el turno: viaja con el movimiento. */
+  quienCarga: string
 }) {
   const router = useRouter()
   const sitioId = listas.sitio?.id ?? ''
@@ -491,6 +494,7 @@ export default function FormularioMovimiento({
       pila_id: pilaDeclarada(),
       vigilador_id: vigiladorDelTurno(),
       observaciones: observaciones.trim() || null,
+      registrado_por: quienCarga,
       client_uuid: uuidRef.current,
     }
 

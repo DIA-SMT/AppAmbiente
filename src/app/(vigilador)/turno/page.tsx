@@ -10,7 +10,10 @@ import { diaSemana } from '@/lib/formato'
 import { haySalidasDeContenedorEnTx } from '@/lib/salidasContenedor'
 import { migueEstaInstalado } from '@/lib/migue/configuracion'
 import { sesionActual } from '@/lib/sesion'
-import SelectorVigilador, { AvisoPendientes } from './SelectorVigilador'
+import { quienCarga } from '@/lib/quienCarga'
+import { cambiarQuienCarga } from './acciones'
+import NombreDelTurno from './NombreDelTurno'
+import { AvisoPendientes } from './SelectorVigilador'
 
 export const dynamic = 'force-dynamic'
 
@@ -132,6 +135,7 @@ export default async function InicioDeTurno() {
   )
 
   const esPuntoVerde = listas.sitio?.tipo === 'punto_verde'
+  const nombre = await quienCarga()
 
   // Donde no se puede usar el celular durante la jornada, el conteo diario no es
   // una opción secundaria: es la forma de cargar, y va primero. Ante la duda
@@ -232,6 +236,16 @@ export default async function InicioDeTurno() {
 
       <AvisoPendientes />
 
+      {/* Sin nombre no hay botones de carga: todo lo que se registra lo lleva. */}
+      {!nombre ? <NombreDelTurno /> : (
+      <>
+      <form action={cambiarQuienCarga} className="fila-entre" data-recorrido="quien">
+        <p className="menor gris" style={{ margin: 0 }}>
+          Carga: <span className="fuerte">{nombre}</span>
+        </p>
+        <button type="submit" className="boton fantasma chico">No soy yo</button>
+      </form>
+
       {soloConteo ? (
         // Este vigilador no registra vecino por vecino: lo suyo es el número del
         // día. Ingreso y salida quedan abajo, para lo que igual llegue a cargar.
@@ -328,9 +342,8 @@ export default async function InicioDeTurno() {
         </Link>
       )}
 
-      {/* Abajo y a propósito: el vigilador entra a esta pantalla a registrar un
-          movimiento, y decir quién está de turno es opcional. */}
-      <SelectorVigilador sitioId={listas.sitio?.id ?? ''} vigiladores={listas.vigiladores} />
+      </>
+      )}
     </div>
   )
 }

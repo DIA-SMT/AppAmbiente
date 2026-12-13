@@ -1,18 +1,17 @@
 'use client'
 
 /**
- * Las piezas de cliente del turno. Van juntas en un módulo porque las tres
+ * Las piezas de cliente del turno. Van juntas en un módulo porque las dos
  * leen lo mismo —lo que quedó guardado en este celular— y así la suscripción a
  * la cola se arma una sola vez por pantalla.
  */
 
 import { useEffect, useState } from 'react'
 import {
-  activarSincronizacion, alCambiar, listar, recordado, recordar, sincronizar,
+  activarSincronizacion, alCambiar, listar, sincronizar,
   type EnvioPendiente,
 } from '@/lib/cola'
 import { hora } from '@/lib/formato'
-import type { Persona } from '@/lib/tipos'
 
 function useCola() {
   const [envios, setEnvios] = useState<EnvioPendiente[]>([])
@@ -26,82 +25,6 @@ function useCola() {
   }, [])
 
   return envios
-}
-
-// ── Quién está de turno ─────────────────────────────────────────────────
-
-/**
- * Son unos 67 y rotan sin asignación fija a cada punto, así que la lista nunca
- * va a estar al día. Por eso elegir el nombre es opcional y no interrumpe: sirve
- * para saber quién cargó cada movimiento, no para habilitar el turno.
- */
-export default function SelectorVigilador({
-  sitioId,
-  vigiladores,
-}: {
-  sitioId: string
-  vigiladores: Persona[]
-}) {
-  const [elegido, setElegido] = useState('')
-  const [cambiando, setCambiando] = useState(false)
-  const [montado, setMontado] = useState(false)
-
-  // Se lee después de montar: en el servidor no existe el localStorage y si se
-  // adivinara acá la pantalla parpadearía con el nombre equivocado.
-  useEffect(() => {
-    const guardado = recordado(sitioId, 'vigilador')
-    if (guardado && vigiladores.some((v) => v.id === guardado)) setElegido(guardado)
-    else if (guardado) recordar(sitioId, 'vigilador', '')
-    setMontado(true)
-  }, [sitioId, vigiladores])
-
-  if (!montado) return null
-
-  // Si el punto no tiene gente cargada no hay nada que elegir, y avisarlo sería
-  // pedirle al vigilador que resuelva algo que no está en sus manos.
-  if (vigiladores.length === 0) return null
-
-  const nombre = vigiladores.find((v) => v.id === elegido)?.nombre
-
-  function elegir(id: string) {
-    setElegido(id)
-    recordar(sitioId, 'vigilador', id)
-    setCambiando(false)
-  }
-
-  if (nombre && !cambiando) {
-    return (
-      <div className="fila-entre">
-        <p className="menor gris" style={{ margin: 0 }}>
-          A cargo: <span className="fuerte">{nombre}</span>
-        </p>
-        <button type="button" className="boton fantasma chico" onClick={() => setCambiando(true)}>
-          Cambiar
-        </button>
-      </div>
-    )
-  }
-
-  return (
-    <div className="campo">
-      <label htmlFor="vigilador-turno">¿Quién está de turno? (opcional)</label>
-      <select
-        id="vigilador-turno"
-        className="control"
-        value={elegido}
-        onChange={(e) => elegir(e.target.value)}
-      >
-        <option value="">Sin indicar</option>
-        {vigiladores.map((v) => (
-          <option key={v.id} value={v.id}>{v.nombre}</option>
-        ))}
-      </select>
-      <span className="ayuda">
-        Sirve para saber quién cargó cada movimiento. No hace falta elegirlo: los movimientos se
-        registran igual. Queda guardado en este celular hasta que lo cambies.
-      </span>
-    </div>
-  )
 }
 
 // ── Pendientes de subir ─────────────────────────────────────────────────

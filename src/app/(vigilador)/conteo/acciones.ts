@@ -14,6 +14,7 @@ import { redirect } from 'next/navigation'
 import { guardarConteo, mensajeDeError } from '@/lib/datos'
 import { desdeInputFechaHora, diaSemana, numero, paraInputFechaHora } from '@/lib/formato'
 import { DIAS_DE_CONTEO_PARA_ATRAS } from '@/lib/reglas'
+import { FALTA_NOMBRE, quienCarga } from '@/lib/quienCarga'
 import { sesionActual } from '@/lib/sesion'
 
 export interface EstadoConteo {
@@ -83,12 +84,16 @@ export async function guardarConteoDelDia(
     return { error: 'La cantidad de vecinos tiene que ser un número entero.', fecha }
   }
 
+  const registrado_por = await quienCarga()
+  if (!registrado_por) return { error: FALTA_NOMBRE, fecha }
+
   let guardado
   try {
     guardado = await guardarConteo(sesion, {
       fecha,
       vecinos,
       observaciones: String(datos.get('observaciones') ?? ''),
+      registrado_por,
     })
   } catch (e) {
     return { error: mensajeDeError(e), fecha }

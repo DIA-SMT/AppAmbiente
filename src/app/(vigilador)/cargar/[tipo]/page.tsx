@@ -5,6 +5,7 @@ import {
   flujoDelSitioEnTx, listasDelFormularioEnTx, pilasEnFormacionEnTx, pilasParaDespacharEnTx,
 } from '@/lib/datos'
 import { paraInputFechaHora } from '@/lib/formato'
+import { exigirQuienCarga } from '@/lib/quienCarga'
 import { sesionActual } from '@/lib/sesion'
 import type { FilaPila } from '@/lib/tipos'
 import FormularioMovimiento from './FormularioMovimiento'
@@ -17,6 +18,7 @@ export default async function Cargar({ params }: { params: Promise<{ tipo: strin
 
   const sesion = await sesionActual()
   if (!sesion) redirect('/ingresar')
+  const quien = await exigirQuienCarga()
 
   // Una sola transacción para toda la pantalla.
   //
@@ -72,6 +74,7 @@ export default async function Cargar({ params }: { params: Promise<{ tipo: strin
           listas={listas}
           pilas={pilas}
           ahora={paraInputFechaHora()}
+          quienCarga={quien}
         />
       )}
     </div>

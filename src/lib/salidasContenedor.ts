@@ -104,6 +104,8 @@ export function validarSalida(
 export async function registrarSalidaContenedor(
   sesion: Sesion,
   datos: SalidaContenedorNueva,
+  /** El nombre que escribió al empezar el turno quien la anota. */
+  registradoPor: string | null = null,
 ): Promise<ResultadoSalida> {
   const campos = validarSalida(datos, sesion.rol === 'admin')
   if (Object.keys(campos).length) {
@@ -153,8 +155,8 @@ export async function registrarSalidaContenedor(
       const [nueva] = await tx.consultar<{ id: string }>(
         `insert into salidas_contenedor
            (sitio_id, salio_en, patente, chofer, destino, destino_detalle,
-            observaciones, cargado_por_id, client_uuid)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+            observaciones, cargado_por_id, client_uuid, registrado_por)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
          on conflict (client_uuid) do nothing
          returning id`,
         [
@@ -167,6 +169,7 @@ export async function registrarSalidaContenedor(
           limpiar(datos.observaciones, 300),
           sesion.perfilId,
           datos.client_uuid,
+          registradoPor,
         ],
       )
       if (!nueva) {

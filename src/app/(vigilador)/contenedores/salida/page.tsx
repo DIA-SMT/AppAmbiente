@@ -7,6 +7,7 @@ import { haySalidasDeContenedorEnTx, salidasDeContenedorEnTx } from '@/lib/salid
 import { sesionActual } from '@/lib/sesion'
 import type { SalidaContenedor } from '@/lib/tipos'
 import FormularioSalida from './FormularioSalida'
+import { exigirQuienCarga } from '@/lib/quienCarga'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,6 +33,7 @@ function destino(s: SalidaContenedor): string {
 export default async function SalidaDeContenedor() {
   const sesion = await sesionActual()
   if (!sesion) redirect('/ingresar')
+  await exigirQuienCarga()
 
   const datos = await conSesion(sesion, async (tx) => {
     if (!(await haySalidasDeContenedorEnTx(tx))) return null

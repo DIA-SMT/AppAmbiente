@@ -101,7 +101,7 @@ export async function listasDelFormularioEnTx(
       [flujo],
     ),
     tx.consultar<Vehiculo>(
-      `select id, patente, tipo, capacidad_m3, activo from vehiculos where activo order by patente`,
+      `select id, patente, tipo, capacidad_m3, entidad_id, activo from vehiculos where activo order by patente`,
     ),
     tx.consultar<Persona>(
       `select id, nombre, rol, sitio_id, activo from personas_publicas order by nombre`,
@@ -238,6 +238,19 @@ export async function crearMovimiento(
         entidadNuevaId = fila.id
       }
 
+      // La pila escrita a mano: no estaba en la lista del celular porque la
+      // coordinación todavía no la cargó. Va por una función definidora —el
+      // vigilador no puede dar de alta pilas— que la busca por número y, si
+      // no existe, la abre en formación para que después se completen sus datos.
+      let pilaId = datos.pila_id ?? null
+      if (!pilaId && datos.pila_numero && datos.flujo === 'planta') {
+        const [fila] = await tx.consultar<{ id: string }>(
+          'select app.pila_por_numero($1, $2) as id',
+          [datos.pila_numero, sitioId],
+        )
+        pilaId = fila.id
+      }
+
       // Un ingreso lo trae el vecino; una salida se la lleva él.
       const esIngreso = datos.tipo === 'ingreso'
       const origenVecino  = esIngreso ? vecinoId : (datos.origen_vecino_id ?? null)
@@ -273,7 +286,7 @@ export async function crearMovimiento(
           datos.autorizado_por_id ?? null, datos.vigilador_id ?? null,
           datos.tipo_valorizacion ?? null, datos.vecino?.sin_datos ?? datos.vecino_sin_datos ?? false,
           datos.observaciones?.trim() || null,
-          datos.pila_id ?? null,
+          pilaId,
           sesion.perfilId, datos.client_uuid,
           datos.registrado_por?.trim() || null,
         ],

@@ -172,6 +172,8 @@ export interface Vehiculo {
   patente: string
   tipo: string
   capacidad_m3: number | null
+  /** De qué empresa u organización es. Vacío = del municipio. */
+  entidad_id: string | null
   activo: boolean
 }
 
@@ -227,6 +229,11 @@ export interface MovimientoNuevo {
   vecino_sin_datos?: boolean
   /** A qué pila entró, o de cuál salió. Solo en el flujo de la Planta. */
   pila_id?: string | null
+  /**
+   * El número de pila escrito a mano, cuando no es una de las que el celular
+   * tiene en la lista. La base la busca por número y, si no existe, la abre.
+   */
+  pila_numero?: number | null
   /** Si viene, la base lo resuelve contra los vecinos ya registrados. */
   vecino?: VecinoDelCelular | null
   entidad_nueva?: { nombre: string; tipo: string } | null

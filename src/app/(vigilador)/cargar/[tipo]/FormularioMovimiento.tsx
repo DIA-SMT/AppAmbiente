@@ -23,7 +23,7 @@ import {
 } from '@/lib/formato'
 import { valorizacionesDeFlujo } from '@/lib/recursos'
 import type {
-  FilaPila, Flujo, ListasDelFormulario, Material, TipoValorizacion, Unidad,
+  FilaPila, Flujo, ListasDelFormulario, Material, TipoValorizacion, Unidad, Vehiculo,
 } from '@/lib/tipos'
 import BloqueVecino, {
   VECINO_VACIO, recordarBarrio, vecinoSinDatos, type DatosVecino,
@@ -73,6 +73,24 @@ const MATERIALES_DE_PILA = ['compost', 'triturado', 'leña']
 
 function saleDeUnaPila(nombre: string | undefined): boolean {
   return MATERIALES_DE_PILA.includes((nombre ?? '').trim().toLowerCase())
+}
+
+/**
+ * El número de una pila a partir de su código: «9», «09», «P-09», «Pila 9» y
+ * «9-2026» dan 9. Es la misma cuenta que hace app.numero_de_pila en la base:
+ * con ella se decide si lo escrito es una de las pilas de la lista o una que falta.
+ */
+function numeroDePila(codigo: string): number | null {
+  const m = codigo.trim().match(/^(?:pila\s*|p\s*-?\s*)?0*(\d{1,6})(?:\s*-\s*\d{4})?$/i)
+  return m ? Number(m[1]) : null
+}
+
+/** Lo escrito en el campo, solo si es un número de pila válido. */
+function numeroEscrito(texto: string): number | null {
+  const limpio = texto.trim()
+  if (!/^\d{1,4}$/.test(limpio)) return null
+  const n = Number(limpio)
+  return n >= 1 ? n : null
 }
 
 /**
@@ -185,6 +203,17 @@ function recordarDestino(destino: string) {
   }
 }
 
+/**
+ * Los vehículos de una empresa. Con la procedencia elegida, la patente ofrece
+ * solo esos: el camión que trae la poda es de quien la trae. Sin procedencia,
+ * con «otra» o con una empresa que no tiene vehículos cargados, la lista vuelve
+ * vacía y se ofrecen todos: un select sin opciones no deja cargar la patente.
+ */
+function vehiculosDe(vehiculos: Vehiculo[], entidadId: string): Vehiculo[] {
+  if (!entidadId || entidadId === OTRA) return []
+  return vehiculos.filter((v) => v.entidad_id === entidadId)
+}
+
 function nuevoUuid(): string {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
   // Sin https no existe randomUUID, pero sí getRandomValues.
@@ -292,6 +321,9 @@ export default function FormularioMovimiento({
   // salida no lo pide: una lista vacía obligatoria no deja registrar nada.
   const hayAutorizantes = listas.autorizantes.length > 0
   const [vehiculo, setVehiculo] = useState('')
+  // Con la empresa elegida se ven solo sus patentes; esto abre la lista entera
+  // por si el camión no está cargado a nombre de ella.
+  const [todasLasPatentes, setTodasLasPatentes] = useState(false)
   const [chofer, setChofer] = useState('')
   const [observaciones, setObservaciones] = useState('')
   const [vecino, setVecino] = useState<DatosVecino>(VECINO_VACIO)
@@ -299,13 +331,16 @@ export default function FormularioMovimiento({
   const [entidadTipo, setEntidadTipo] = useState<TipoEntidadNueva | ''>('')
   const [valorizacion, setValorizacion] = useState<TipoValorizacion | ''>('')
 
-  // Se arma de a una pila por vez: si hay una sola en formación, el ingreso va
-  // ahí y no hay nada que elegir. Un select de un solo elemento es un toque
-  // regalado, así que se muestra el código y un botón para cambiarlo.
-  const [pila, setPila] = useState(() =>
-    tipo === 'ingreso' && pilas.length === 1 ? pilas[0].id : '',
-  )
-  const [cambiandoPila, setCambiandoPila] = useState(false)
+  // En una salida la pila se elige de la lista de las que se pueden despachar.
+  const [pila, setPila] = useState('')
+  // En un ingreso se escribe el número que se ve en el cartel: en la Planta no
+  // están todas cargadas. Vacío es «Acopio»: el material queda acopiado, sin
+  // pila. Si hay una sola en formación, viene puesta porque es donde va.
+  const [pilaEscrita, setPilaEscrita] = useState(() => {
+    if (tipo !== 'ingreso' || pilas.length !== 1) return ''
+    const n = numeroDePila(pilas[0].codigo)
+    return n === null ? '' : String(n)
+  })
 
   // Se genera una sola vez por formulario: si el primer envío falla y se
   // reintenta, el servidor reconoce que es el mismo movimiento y no lo duplica.
@@ -337,6 +372,23 @@ export default function FormularioMovimiento({
 
   const patente = listas.vehiculos.find((x) => x.id === vehiculo)?.patente
 
+  const vehiculosDeLaEmpresa =
+    tipo === 'ingreso' && !esPuntoVerde ? vehiculosDe(listas.vehiculos, origen) : []
+  const filtraPatentes = vehiculosDeLaEmpresa.length > 0 && !todasLasPatentes
+  const vehiculosOfrecidos = filtraPatentes ? vehiculosDeLaEmpresa : listas.vehiculos
+
+  /**
+   * Al cambiar la empresa, la patente que estaba puesta se va si no es suya, y
+   * si la empresa tiene un solo vehículo queda puesto: no hay nada que elegir.
+   */
+  function elegirOrigen(id: string) {
+    setOrigen(id)
+    setTodasLasPatentes(false)
+    const suyos = vehiculosDe(listas.vehiculos, id)
+    if (suyos.length === 0 || suyos.some((v) => v.id === vehiculo)) return
+    setVehiculo(suyos.length === 1 ? suyos[0].id : '')
+  }
+
   const destinoElegido = listas.destinos.find((d) => d.id === destino)
   const origenElegido = listas.origenes.find((o) => o.id === origen)
 
@@ -362,11 +414,16 @@ export default function FormularioMovimiento({
     if (tipo === 'salida') setDestinosEscritos(destinosDelCelular())
     if (!sitioId) return
 
+    // La procedencia que se repite decide qué patentes se ofrecen.
+    let procedencia = ''
     if (tipo === 'ingreso') {
       // En un punto verde el origen es el vecino: no hay procedencia que repetir.
       if (!esPuntoVerde) {
         const p = recordado(sitioId, 'procedencia')
-        if (listas.origenes.some((o) => o.id === p)) setOrigen(p)
+        if (listas.origenes.some((o) => o.id === p)) {
+          setOrigen(p)
+          procedencia = p
+        }
       }
     } else {
       const d = recordado(sitioId, 'destino')
@@ -377,7 +434,13 @@ export default function FormularioMovimiento({
       }
     }
     const v = recordado(sitioId, 'vehiculo')
-    if (listas.vehiculos.some((x) => x.id === v)) setVehiculo(v)
+    const suyos = vehiculosDe(listas.vehiculos, procedencia)
+    if (suyos.length > 0) {
+      // La última patente solo vuelve si es de la empresa que vuelve.
+      setVehiculo(suyos.some((x) => x.id === v) ? v : suyos.length === 1 ? suyos[0].id : '')
+    } else if (listas.vehiculos.some((x) => x.id === v)) {
+      setVehiculo(v)
+    }
     const c = recordado(sitioId, 'chofer')
     if (listas.choferes.some((x) => x.id === c)) setChofer(c)
   }, [sitioId, tipo, esPuntoVerde, listas])
@@ -427,6 +490,9 @@ export default function FormularioMovimiento({
     if (tipo === 'ingreso') {
       // Los datos del vecino son todos opcionales: nunca frenan un registro.
       if (!esPuntoVerde) {
+        if (pilaEscrita.trim() && numeroEscrito(pilaEscrita) === null) {
+          campos.pila = 'Escribí solo el número de la pila, o tocá «Acopio».'
+        }
         if (!origen) campos.origen = 'Falta de dónde viene.'
         if (origen === OTRA && !origenTexto.trim()) campos.origenTexto = 'Escribí de dónde viene.'
       }
@@ -462,15 +528,25 @@ export default function FormularioMovimiento({
     }
   }
 
+  /** La pila de la lista que tiene el número escrito, si está. */
+  const numeroPila = numeroEscrito(pilaEscrita)
+  const pilaDeLaLista =
+    numeroPila === null ? undefined : pilas.find((p) => numeroDePila(p.codigo) === numeroPila)
+
   /**
    * La pila que se declara. Fuera de la Planta no hay ninguna, y en una salida
    * que no pasa por pila —el chipeo— lo que se haya elegido antes no se manda:
    * el campo ya no está en pantalla y mandarlo sería declarar algo que nadie vio.
+   *
+   * En un ingreso, si el número es de una pila de la lista se manda su id; si
+   * no, se manda el número y la base la busca o la abre. Vacío es «Acopio».
    */
-  function pilaDeclarada(): string | null {
-    if (flujo !== 'planta') return null
-    if (tipo === 'salida' && !salePorPila) return null
-    return pila || null
+  function pilaDeclarada(): { pila_id: string | null; pila_numero: number | null } {
+    const ninguna = { pila_id: null, pila_numero: null }
+    if (flujo !== 'planta') return ninguna
+    if (tipo === 'salida') return salePorPila ? { pila_id: pila || null, pila_numero: null } : ninguna
+    if (pilaDeLaLista) return { pila_id: pilaDeLaLista.id, pila_numero: null }
+    return { pila_id: null, pila_numero: numeroPila }
   }
 
   function armar(): MovimientoDelCelular {
@@ -491,7 +567,7 @@ export default function FormularioMovimiento({
       })),
       vehiculo_id: llevaTransporte ? vehiculo || null : null,
       chofer_id: llevaTransporte ? chofer || null : null,
-      pila_id: pilaDeclarada(),
+      ...pilaDeclarada(),
       vigilador_id: vigiladorDelTurno(),
       observaciones: observaciones.trim() || null,
       registrado_por: quienCarga,
@@ -849,7 +925,7 @@ export default function FormularioMovimiento({
               className="control"
               value={origen}
               aria-invalid={campos.origen ? true : undefined}
-              onChange={(e) => setOrigen(e.target.value)}
+              onChange={(e) => elegirOrigen(e.target.value)}
             >
               <option value="">¿De dónde viene?</option>
               {listas.origenes.map((o) => (
@@ -1045,46 +1121,55 @@ export default function FormularioMovimiento({
 
       {/* ── La pila ────────────────────────────────────────────────────── */}
       {/* Solo en la Planta: el punto verde no tiene pilas. */}
+      {/* En un ingreso se escribe el número del cartel: no todas las pilas
+          de la Planta están cargadas. Las que están en formación van como
+          atajo, y «Acopio» es no mandarla a ninguna pila. */}
       {flujo === 'planta' && tipo === 'ingreso' && (
-        pilas.length === 0 ? (
-          <div className="aviso atencion">
-            No hay ninguna pila en formación. Pedile a la coordinadora que abra una desde el
-            panel. El ingreso se registra igual, pero después no se va a poder decir a qué pila
-            entró esta poda.
-          </div>
-        ) : pilas.length === 1 && !cambiandoPila ? (
-          <div className="campo automatico" data-recorrido="pila">
-            <span className="etiqueta">¿A qué pila va?</span>
-            <div className={`fila-entre ${estilos.valorAutomatico}`}>
-              <span className="fuerte">{pilas[0].codigo}</span>
-              <button
-                type="button"
-                className="boton fantasma chico"
-                onClick={() => setCambiandoPila(true)}
-              >
-                Cambiar
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="campo" data-recorrido="pila">
-            <label htmlFor="pila">¿A qué pila va?</label>
-            <select
-              id="pila"
-              className="control"
-              value={pila}
-              onChange={(e) => setPila(e.target.value)}
-            >
-              <option value="">Sin pila</option>
-              {pilas.map((p) => (
-                <option key={p.id} value={p.id}>{p.codigo}</option>
+        <div className="campo" data-recorrido="pila">
+          <label id="rotulo-pila" htmlFor="pila">¿A qué pila va?</label>
+          <div className={`sugerencias ${estilos.cantidades}`} role="group" aria-labelledby="rotulo-pila">
+            {pilas
+              .filter((p) => numeroDePila(p.codigo) !== null)
+              .map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  aria-pressed={pilaDeLaLista?.id === p.id}
+                  onClick={() => setPilaEscrita(String(numeroDePila(p.codigo)))}
+                >
+                  {p.codigo}
+                </button>
               ))}
-            </select>
-            <span className="ayuda">
-              Es lo que después dice de qué está hecho el compost que salga de ahí.
-            </span>
+            <button
+              type="button"
+              aria-pressed={!pilaEscrita.trim()}
+              onClick={() => setPilaEscrita('')}
+            >
+              Acopio
+            </button>
           </div>
-        )
+          <input
+            id="pila"
+            className="control"
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            maxLength={4}
+            autoComplete="off"
+            placeholder="Número de pila"
+            value={pilaEscrita}
+            aria-invalid={campos.pila ? true : undefined}
+            onChange={(e) => setPilaEscrita(e.target.value)}
+          />
+          <span className="ayuda">
+            {!pilaEscrita.trim()
+              ? 'Acopio: el material queda acopiado, sin pila.'
+              : numeroPila !== null && !pilaDeLaLista
+                ? `La pila ${numeroPila} no figura en formación: se anota igual y la coordinación la revisa.`
+                : 'Es lo que después dice de qué está hecho el compost que salga de ahí.'}
+          </span>
+          {campos.pila && <span className="error">{campos.pila}</span>}
+        </div>
       )}
 
       {flujo === 'planta' && tipo === 'salida' && salePorPila && pilas.length > 0 && (
@@ -1111,13 +1196,31 @@ export default function FormularioMovimiento({
       {llevaTransporte && (
         <>
           <div className="campo">
-            <label htmlFor="vehiculo">Patente</label>
+            <div className="fila-entre">
+              <label className="etiqueta" htmlFor="vehiculo">Patente</label>
+              {filtraPatentes && (
+                <button
+                  type="button"
+                  className="boton fantasma chico"
+                  onClick={() => setTodasLasPatentes(true)}
+                >
+                  Ver todas
+                </button>
+              )}
+            </div>
             <select id="vehiculo" className="control" value={vehiculo} onChange={(e) => setVehiculo(e.target.value)}>
               <option value="">Sin vehículo</option>
-              {listas.vehiculos.map((v) => (
+              {vehiculosOfrecidos.map((v) => (
                 <option key={v.id} value={v.id}>{v.patente}</option>
               ))}
             </select>
+            {filtraPatentes && origenElegido && (
+              <span className="ayuda">
+                {vehiculosDeLaEmpresa.length === 1
+                  ? `El único vehículo cargado de ${origenElegido.nombre}.`
+                  : `Los ${vehiculosDeLaEmpresa.length} vehículos cargados de ${origenElegido.nombre}.`}
+              </span>
+            )}
           </div>
 
           <div className="campo">

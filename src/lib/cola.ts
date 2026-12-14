@@ -70,6 +70,8 @@ export interface MovimientoDelCelular {
    * trazabilidad de ese movimiento.
    */
   pila_id?: string | null
+  /** El número escrito a mano cuando la pila no estaba en la lista. */
+  pila_numero?: number | null
   vehiculo_id?: string | null
   chofer_id?: string | null
   autorizado_por_id?: string | null
@@ -133,6 +135,12 @@ function texto(valor: unknown, maximo: number, minimo = 0): string {
   return limpio
 }
 
+/** Un número de pila: entero, positivo y de los que se escriben en un cartel. */
+function numeroDePila(valor: unknown): number {
+  if (typeof valor !== 'number' || !Number.isInteger(valor) || valor < 1 || valor > 9999) rechazar()
+  return valor
+}
+
 /** Campo que puede faltar, llegar en null, o llegar y tener que ser válido. */
 function opcional<T>(valor: unknown, leer: (v: unknown) => T): T | null | undefined {
   return valor === null || valor === undefined ? (valor as null | undefined) : leer(valor)
@@ -192,6 +200,7 @@ function leer(valor: unknown): MovimientoDelCelular {
     entidad_nueva: opcional(m.entidad_nueva, entidadNueva),
     tipo_valorizacion: opcional(m.tipo_valorizacion, (v) => unaDe(VALORIZACIONES, v)),
     pila_id: opcional(m.pila_id, uuid),
+    pila_numero: opcional(m.pila_numero, numeroDePila),
     vehiculo_id: opcional(m.vehiculo_id, uuid),
     chofer_id: opcional(m.chofer_id, uuid),
     autorizado_por_id: opcional(m.autorizado_por_id, uuid),

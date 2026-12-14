@@ -438,7 +438,7 @@ export const RECURSOS: Recurso[] = [
       },
       {
         nombre: 'entidad_id', etiqueta: 'Pertenece a', tipo: 'select', origen: 'entidades',
-        ayuda: 'De qué empresa, carrero u organización es. Vacío = del municipio.',
+        ayuda: 'De qué empresa, carrero u organización es. Al registrar un ingreso, elegida la procedencia, el celular ofrece solo sus patentes. Vacío = del municipio.',
       },
       {
         nombre: 'capacidad_m3', etiqueta: 'Capacidad en m³', tipo: 'numero', min: 0, ancho: 'entero',

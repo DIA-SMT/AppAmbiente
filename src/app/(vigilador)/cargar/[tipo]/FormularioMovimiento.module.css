@@ -58,7 +58,7 @@ div.valorizaciones button {
   text-align: left;
 }
 
-/* Fecha y hora cerrado, y la pila cuando hay una sola: los dos son valores que
+/* Fecha y hora cerrado: es un valor que
    puso la app. La regla `.campo.automatico .control` de globals no los alcanza
    —adentro no hay ningún .control, sólo un span y un botón— así que se leían
    como texto suelto entre campos que sí tienen su recuadro. Misma caja

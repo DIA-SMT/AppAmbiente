@@ -32,7 +32,7 @@ export default function PanelCuerpo({
 
   return (
     <div className={estilos.cuerpo} data-contraida={contraida ? 'true' : 'false'}>
-      <aside className={estilos.lateral} data-recorrido="navegacion">
+      <aside className={estilos.lateral} data-recorrido="navegacion" data-pegada>
         <div className={estilos.rotuloMenu}>
           <span className={estilos.rotuloNavegacion}>Navegación</span>
           <span className={estilos.estado} aria-label="Sistema disponible" />

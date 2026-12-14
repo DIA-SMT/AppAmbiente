@@ -60,7 +60,7 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
 
   return (
     <div className={estilos.marco} data-hoja>
-      <header className={estilos.encabezado}>
+      <header className={estilos.encabezado} data-pegada>
         <Link href="/tablero" className={estilos.marca} aria-label="Residuos SMT — ir al tablero">
           <Marca prioridad bajada="Panel de coordinación" />
         </Link>

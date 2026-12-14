@@ -12,12 +12,14 @@ import { CLAVE_DEL_TEMA, type Tema } from './tema'
 const hoja = () => document.querySelector<HTMLElement>('[data-hoja]')
 
 /**
- * La barra de arriba, solo si está pegada a la pantalla (la del panel). La del
- * celular no se pega: sale en la foto como el resto de la página.
+ * Lo que se queda quieto al bajar la página (data-pegada): en el panel, la
+ * barra de arriba y el menú del costado. En la foto volverían a su lugar en la
+ * página y saltarían al empezar el giro, así que se fotografían aparte. La
+ * barra del celular no se pega: sale en la foto como el resto.
  */
 function barra() {
-  const encabezado = document.querySelector<HTMLElement>('[data-hoja] > header')
-  return encabezado && getComputedStyle(encabezado).position === 'sticky' ? encabezado : null
+  return [...document.querySelectorAll<HTMLElement>('[data-hoja] [data-pegada]')]
+    .filter((elemento) => getComputedStyle(elemento).position === 'sticky')
 }
 
 function temaEnPantalla(): Tema {

@@ -60,12 +60,12 @@ function fijarEstiloSvg(raiz: Element): () => void {
 }
 
 /** El filtro común: sin <noscript> (la foto se dibuja sin scripts y mostraría su texto) ni lo que flota. */
-function filtro(hoja: Element, arriba: number, alto: number, vaciar?: Element | null) {
+function filtro(hoja: Element, arriba: number, alto: number, vaciar?: ReadonlySet<Element>) {
   return (nodo: Node) => {
     if (nodo instanceof HTMLIFrameElement || nodo.nodeName === "NOSCRIPT") return false;
     const padre = nodo.parentElement;
-    // La barra se fotografía aparte: en la hoja queda su caja vacía, para que nada se corra.
-    if (vaciar && padre === vaciar) return false;
+    // Las barras se fotografían aparte: en la hoja queda su caja vacía, para que nada se corra.
+    if (vaciar && padre && vaciar.has(padre)) return false;
     // Lo caro es copiar el estilo de cada nodo. Si una caja queda entera fuera de la pantalla,
     // se copia la caja (con su tamaño, así no se corre nada) pero no lo que tiene adentro.
     if (padre && padre !== hoja) {
@@ -77,11 +77,19 @@ function filtro(hoja: Element, arriba: number, alto: number, vaciar?: Element | 
 }
 
 /**
- * Fotografía lo que se ve de la hoja, con la barra de arriba incluida: la página se copia
- * entera (con la barra vacía, porque al bajar quedaría en otro lugar) y la barra se fotografía
- * aparte y se pega donde está en pantalla. Migue y el menú del celular no salen en la foto.
+ * Fotografía lo que se ve de la hoja, con las barras pegajosas incluidas: la página se copia
+ * entera (con las barras vacías, porque al bajar quedarían en otro lugar) y cada barra se
+ * fotografía aparte y se pega donde está en pantalla. Migue y el menú del celular no salen en la foto.
+ *
+ * Residuos SMT: son la barra de arriba y, en el panel, el menú del costado, que también se queda
+ * quieto al bajar. Con una sola barra, el menú volvía a su lugar en la foto y saltaba al empezar
+ * el giro. Se pegan de la de más abajo (z-index) a la de más arriba.
  */
-export async function capturarPapel(hoja: HTMLElement, barra: HTMLElement | null): Promise<CapturaPapel> {
+export async function capturarPapel(hoja: HTMLElement, barra: HTMLElement | readonly HTMLElement[] | null): Promise<CapturaPapel> {
+  const capa = (elemento: HTMLElement) => Number.parseInt(getComputedStyle(elemento).zIndex, 10) || 0;
+  const barras = (barra ? (Array.isArray(barra) ? [...barra] : [barra as HTMLElement]) : [])
+    .filter((elemento) => hoja.contains(elemento))
+    .sort((a, b) => capa(a) - capa(b));
   const rect = hoja.getBoundingClientRect();
   const arriba = Math.max(0, rect.top);
   const alto = Math.min(window.innerHeight, rect.bottom) - arriba;
@@ -93,19 +101,31 @@ export async function capturarPapel(hoja: HTMLElement, barra: HTMLElement | null
   // (globals.css) como píxeles fijos. Con la fracción de más del texto, la fila ya no entraba y
   // el botón bajaba de renglón dentro de la foto («Ver lo de hoy» en /turno): la pantalla
   // saltaba al empezar el giro. Dentro de la foto vuelve a ser automático.
+  // Las tablas: `.desplazable` se desplaza solo de costado. Si en la copia las filas miden una
+  // fracción de píxel más que la caja (que va con su alto fijo), aparece una barra vertical que en
+  // pantalla no existe y se come la última columna.
   const fontEmbedCSS = `${await prepararFuentes(hoja)}
 .truncate { letter-spacing: -0.012em !important; }
-.fila-entre > :last-child:not(:first-child) { margin-left: auto !important; }`;
-  const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+.fila-entre > :last-child:not(:first-child) { margin-left: auto !important; }
+.desplazable { overflow-y: hidden !important; }`;
+  // Con la pantalla a una escala fraccionaria (125 %, 150 %, los celulares de 2,625), Chrome dibuja
+  // los bordes de 1 px con un número entero de píxeles del dispositivo: a 125 %, 0,8 px. La copia se
+  // arma a escala 1 y ahí ese 0,8 vuelve a ser 1 px: cada fila con borde crecía 0,2 px y, al pie de
+  // una tabla larga, la foto quedaba unos píxeles más abajo que la pantalla (el «saltito» al
+  // empezar el giro). Armada con `zoom` a la escala de la pantalla, los bordes caen igual que en
+  // ella. Con escala entera (1, 2, 3) no pasa, y se sigue con pixelRatio como siempre.
+  const dpr = window.devicePixelRatio || 1;
+  const zoom = Math.abs(dpr - Math.round(dpr)) > 0.01 ? dpr : 1;
+  const pixelRatio = zoom === 1 ? Math.min(dpr, 1.5) : 1;
   const restaurar = fijarEstiloSvg(hoja);
   try {
     const imagen = await toCanvas(hoja, {
-      width: rect.width,
-      height: alto,
+      width: rect.width * zoom,
+      height: alto * zoom,
       pixelRatio,
       fontEmbedCSS,
       imagePlaceholder: IMAGEN_FALLBACK,
-      filter: filtro(hoja, arriba, alto, barra),
+      filter: filtro(hoja, arriba, alto, new Set(barras)),
       style: {
         width: `${rect.width}px`,
         height: `${rect.height}px`,
@@ -114,20 +134,30 @@ export async function capturarPapel(hoja: HTMLElement, barra: HTMLElement | null
         transformOrigin: "top left",
         boxShadow: "none",
         animation: "none",
+        zoom: String(zoom),
       },
     });
     const escala = imagen.width / rect.width;
-    if (barra) {
+    for (const barra of barras) {
       const cajaBarra = barra.getBoundingClientRect();
       if (cajaBarra.bottom > arriba && cajaBarra.width > 0) {
         const foto = await toCanvas(barra, {
-          width: cajaBarra.width,
-          height: cajaBarra.height,
+          width: cajaBarra.width * zoom,
+          height: cajaBarra.height * zoom,
           pixelRatio,
           fontEmbedCSS,
           imagePlaceholder: IMAGEN_FALLBACK,
           filter: filtro(barra, cajaBarra.top, cajaBarra.height),
-          style: { margin: "0", position: "static", animation: "none" },
+          // El ancho y el alto van en px de la página: sin esto, html-to-image le pone el del lienzo
+          // (ya multiplicado) y el zoom lo volvía a multiplicar.
+          style: {
+            width: `${cajaBarra.width}px`,
+            height: `${cajaBarra.height}px`,
+            margin: "0",
+            position: "static",
+            animation: "none",
+            zoom: String(zoom),
+          },
         });
         imagen
           .getContext("2d")

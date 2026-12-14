@@ -12,8 +12,8 @@ import type { CapturaPapel } from "./superficie";
 export interface OpcionesPasoDeHoja {
   /** Lo que da vuelta: el contenedor de toda la página (por ejemplo, `[data-hoja]`). */
   hoja: () => HTMLElement | null;
-  /** Una barra pegajosa (sticky) dentro de la hoja. Se fotografía aparte para que salga en su lugar. */
-  barra?: () => HTMLElement | null;
+  /** Las barras pegajosas (sticky) dentro de la hoja. Se fotografían aparte para que salgan en su lugar. */
+  barra?: () => HTMLElement | readonly HTMLElement[] | null;
   /** Duración del giro, en ms. 760 es la del San Miguelino. */
   duracion?: number;
   /** Cuánto se espera la foto al hacer clic antes de cambiar sin animación, en ms. */

@@ -59,7 +59,7 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
   const falta = pendientes.correo || pendientes.credencial
 
   return (
-    <div className={estilos.marco}>
+    <div className={estilos.marco} data-hoja>
       <header className={estilos.encabezado}>
         <Link href="/tablero" className={estilos.marca} aria-label="Residuos SMT — ir al tablero">
           <Marca prioridad bajada="Panel de coordinación" />

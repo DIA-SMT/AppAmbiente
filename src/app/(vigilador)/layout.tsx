@@ -32,7 +32,7 @@ export default async function MarcoVigilador({ children }: { children: React.Rea
     : null
 
   return (
-    <div className={estilos.marco}>
+    <div className={estilos.marco} data-hoja>
       <header className={estilos.encabezado}>
         <div className={estilos.interior}>
           {/* La barra blanca de Applaza: la marca y, debajo de «Residuos SMT»,

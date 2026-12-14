@@ -704,3 +704,38 @@ table.datos tfoot td, table.datos tfoot th {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Paso de hoja: al cambiar de tema, la pantalla se enrolla como un papel
+   (src/lib/papel). El lienzo existe solo mientras gira. z-index 25: por encima
+   de la barra pegada del panel (20), que gira con la hoja, y por debajo de
+   Migue (30 y 40) y del recorrido guiado (60), que no salen en la foto y
+   tienen que seguir a la vista. */
+.papel-en-movimiento {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+}
+.papel-en-movimiento canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.papel-sombra-pliegue {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgb(14 12 9 / 0.42), transparent 68%);
+  filter: blur(14px);
+  mix-blend-mode: multiply;
+}
+:root[data-papel-ocupado] { cursor: progress; }
+/* Durante el cambio de tema, sin transiciones: si no, los colores quedan a mitad de camino. */
+:root[data-cambiando-tema] *,
+:root[data-cambiando-tema] ::before,
+:root[data-cambiando-tema] ::after {
+  transition: none !important;
+}

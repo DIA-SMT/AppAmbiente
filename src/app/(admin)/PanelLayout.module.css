@@ -5,6 +5,8 @@
      #formulario no deje el título abajo de lo que está pegado a la pantalla. */
   --alto-navegacion: 0px;
   min-height: 100dvh;
+  /* El fondo es de la hoja: el paso de hoja fotografía este marco al cambiar de tema. */
+  background: var(--fondo);
   display: flex;
   flex-direction: column;
 }

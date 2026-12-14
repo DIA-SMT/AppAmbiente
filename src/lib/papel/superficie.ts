@@ -137,6 +137,11 @@ export function crearSuperficie(captura: CapturaPapel, adelante: boolean) {
     const densidad = Math.min(window.devicePixelRatio || 1, 1.5);
     canvas.width = Math.round(ancho * densidad);
     canvas.height = Math.round(alto * densidad);
+    // El lienzo mide la ventana entera, en píxeles de pantalla, y no el 100 % del contenedor:
+    // con barra de desplazamiento el contenedor fijo es más angosto que innerWidth y la foto se
+    // achicaba y se corría al empezar el giro. Lo que cae bajo la barra lo recorta el contenedor.
+    canvas.style.width = `${ancho}px`;
+    canvas.style.height = `${alto}px`;
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(gl.getUniformLocation(programa, "pantalla"), ancho, alto);
     gl.uniform4f(gl.getUniformLocation(programa, "hoja"), captura.izquierda, captura.arriba, captura.ancho, captura.alto);

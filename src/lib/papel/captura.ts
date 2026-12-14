@@ -88,8 +88,14 @@ export async function capturarPapel(hoja: HTMLElement, barra: HTMLElement | null
   if (rect.width < 1 || alto < 1) throw new Error("Hoja fuera de pantalla");
   // Este CSS va solo dentro de la foto. En la copia, un texto con `truncate` mide una fracción de
   // píxel más que su caja y se cortaba («Prue…»): un centésimo de em menos lo deja entrar.
+  //
+  // Residuos SMT: html-to-image copia el margen automático del último hijo de `.fila-entre`
+  // (globals.css) como píxeles fijos. Con la fracción de más del texto, la fila ya no entraba y
+  // el botón bajaba de renglón dentro de la foto («Ver lo de hoy» en /turno): la pantalla
+  // saltaba al empezar el giro. Dentro de la foto vuelve a ser automático.
   const fontEmbedCSS = `${await prepararFuentes(hoja)}
-.truncate { letter-spacing: -0.012em !important; }`;
+.truncate { letter-spacing: -0.012em !important; }
+.fila-entre > :last-child:not(:first-child) { margin-left: auto !important; }`;
   const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
   const restaurar = fijarEstiloSvg(hoja);
   try {

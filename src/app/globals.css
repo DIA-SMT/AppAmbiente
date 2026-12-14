@@ -719,10 +719,10 @@ table.datos tfoot td, table.datos tfoot th {
   contain: strict;
 }
 .papel-en-movimiento canvas {
+  /* El tamaño lo pone superficie.ts: el de la ventana, con la barra de desplazamiento incluida. */
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  left: 0;
+  top: 0;
 }
 .papel-sombra-pliegue {
   position: absolute;

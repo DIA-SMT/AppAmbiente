@@ -205,7 +205,7 @@ const DEL_PUNTO: Pantallas = {
     { destino: 'procedencia', titulo: 'De dónde viene', texto: 'Elegí de dónde viene el material. Si no está en la lista, elegí «Otra procedencia…» y escribila.' },
     { destino: 'quien', titulo: 'Quién se lo lleva', texto: 'Elegí de la lista o «Un vecino». Si no está, «Agregar a la lista…» lo suma para que la coordinación lo confirme, u «Otro destino…» para escribirlo.' },
     { destino: 'uso', titulo: 'Para qué se lo lleva', texto: 'Tocá para qué se va a usar el material. Sin esto no se puede registrar la salida.' },
-    { destino: 'destino', titulo: 'A dónde va', texto: 'Elegí el destino. Si no está en la lista, elegí «Otro destino…» y escribilo: después la coordinación lo puede sumar a la lista.' },
+    { destino: 'destino', titulo: 'A dónde va', texto: 'Elegí el destino. Si es un vecino, se anotan sus datos y no hace falta patente ni chofer. Si no está en la lista, elegí «Otro destino…» y tocá cuál es: uso interno, ecocanje, aserradero, CIC, la organización que lo pide u otra opción para escribirla.' },
     { destino: 'autoriza', titulo: 'Quién autoriza', texto: 'Quién autorizó que salga el material. Sin esto no se puede registrar la salida.' },
     { destino: 'pila', titulo: 'La pila', texto: 'A qué pila entra lo que llega —escribí el número del cartel, o tocá «Acopio» si no va a ninguna— o de cuál sale lo que se va. Así después se sabe de qué está hecho el compost y de dónde salió cada camión.' },
     { destino: 'guardar', titulo: 'Guardar', texto: 'Revisá y tocá acá. Si falta algo, se marca en rojo. Sin señal se guarda en el celular y sube solo cuando vuelve.' },

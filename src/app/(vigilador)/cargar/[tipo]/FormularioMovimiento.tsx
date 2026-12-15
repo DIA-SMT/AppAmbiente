@@ -36,6 +36,36 @@ const OTRO_DESTINO = 'otro-destino'
 const VECINO = 'vecino'
 const NUEVA = 'nueva'
 
+/**
+ * Lo que la Planta ofrece en «Otro destino…». Los usos son los del formulario
+ * de entrega R-05-06 y viajan como tipo_valorizacion; la organización que lo
+ * pide y la otra opción se escriben, y para el formulario son «otro».
+ */
+type OpcionOtroDestino =
+  | 'uso_interno_transforma' | 'uso_interno_huerta' | 'uso_interno_plazas'
+  | 'ecocanje' | 'aserradero' | 'cic' | 'organizacion' | 'otra'
+
+const OPCIONES_OTRO_DESTINO: OpcionOtroDestino[] = [
+  'uso_interno_transforma', 'organizacion', 'uso_interno_huerta', 'uso_interno_plazas',
+  'ecocanje', 'aserradero', 'cic', 'otra',
+]
+
+const ETIQUETA_OTRO_DESTINO: Record<OpcionOtroDestino, string> = {
+  uso_interno_transforma: ETIQUETA_VALORIZACION.uso_interno_transforma,
+  organizacion: 'Organización que lo solicita',
+  uso_interno_huerta: ETIQUETA_VALORIZACION.uso_interno_huerta,
+  uso_interno_plazas: ETIQUETA_VALORIZACION.uso_interno_plazas,
+  ecocanje: ETIQUETA_VALORIZACION.ecocanje,
+  aserradero: ETIQUETA_VALORIZACION.aserradero,
+  cic: ETIQUETA_VALORIZACION.cic,
+  otra: 'Otra opción',
+}
+
+/** Las dos opciones de «Otro destino…» que piden escribir algo. */
+function seEscribe(opcion: OpcionOtroDestino | ''): boolean {
+  return opcion === 'organizacion' || opcion === 'otra'
+}
+
 
 /** Lo único que un vigilador puede dar de alta desde la calle. */
 const TIPOS_ENTIDAD = ['carrero', 'emprendimiento', 'organizacion', 'otro'] as const
@@ -241,15 +271,19 @@ function DestinoLibre({
   sugerencias,
   error,
   alCambiar,
+  rotulo = '¿A dónde va?',
+  indicacion = 'Escribilo como lo dirías',
 }: {
   valor: string
   sugerencias: string[]
   error?: string
   alCambiar: (valor: string) => void
+  rotulo?: string
+  indicacion?: string
 }) {
   return (
     <div className="campo">
-      <label htmlFor="destino-texto">¿A dónde va?</label>
+      <label htmlFor="destino-texto">{rotulo}</label>
       <input
         id="destino-texto"
         className="control"
@@ -257,7 +291,7 @@ function DestinoLibre({
         list="destinos-del-celular"
         maxLength={200}
         autoComplete="off"
-        placeholder="Escribilo como lo dirías"
+        placeholder={indicacion}
         value={valor}
         aria-invalid={error ? true : undefined}
         onChange={(e) => alCambiar(e.target.value)}
@@ -303,10 +337,6 @@ export default function FormularioMovimiento({
   const sitioId = listas.sitio?.id ?? ''
   const esPuntoVerde = flujo === 'punto_verde'
 
-  // En un punto verde el vecino llega caminando o en su auto: preguntarle la
-  // patente y el chofer es tiempo perdido.
-  const llevaTransporte = !(esPuntoVerde && tipo === 'ingreso')
-
   const [cuando, setCuando] = useState(ahora)
   const [fechaAbierta, setFechaAbierta] = useState(false)
   const [tocoFecha, setTocoFecha] = useState(false)
@@ -316,6 +346,14 @@ export default function FormularioMovimiento({
   const [destino, setDestino] = useState('')
   const [destinoTexto, setDestinoTexto] = useState('')
   const [destinosEscritos, setDestinosEscritos] = useState<string[]>([])
+  // Solo en la Planta: cuál de las opciones de «Otro destino…» es.
+  const [otroDestino, setOtroDestino] = useState<OpcionOtroDestino | ''>('')
+  // En la Planta «Otro destino…» se elige de una lista; en el punto verde se escribe.
+  const escribeOtroDestino = esPuntoVerde || seEscribe(otroDestino)
+
+  // El vecino llega caminando o en su auto, y se lleva el material igual: la
+  // patente y el chofer son tiempo perdido. De él se piden sus datos.
+  const llevaTransporte = !((esPuntoVerde && tipo === 'ingreso') || (tipo === 'salida' && destino === VECINO))
   const [autoriza, setAutoriza] = useState('')
   // Mientras la coordinación no cargue a nadie con el rol de autorizante, la
   // salida no lo pide: una lista vacía obligatoria no deja registrar nada.
@@ -508,8 +546,13 @@ export default function FormularioMovimiento({
       if (!valorizacion) campos.valorizacion = 'Elegí para qué se lo lleva.'
     } else {
       if (!destino) campos.destino = 'Falta a dónde va.'
-      if (destino === OTRO_DESTINO && !destinoTexto.trim()) {
-        campos.destinoTexto = 'Escribí a dónde va.'
+      if (destino === OTRO_DESTINO) {
+        if (!otroDestino) campos.otroDestino = 'Tocá cuál es.'
+        else if (escribeOtroDestino && !destinoTexto.trim()) {
+          campos.destinoTexto = otroDestino === 'organizacion'
+            ? 'Escribí qué organización lo pide.'
+            : 'Escribí a dónde va.'
+        }
       }
       if (hayAutorizantes && !autoriza) campos.autoriza = 'Falta quién autoriza la salida.'
     }
@@ -526,6 +569,22 @@ export default function FormularioMovimiento({
       barrio: sin ? null : vecino.barrio.trim() || null,
       sin_datos: sin,
     }
+  }
+
+  /** Cómo se lee el «Otro destino…»: lo escrito, o el nombre de la opción tocada. */
+  function detalleOtroDestino(): string {
+    if (!escribeOtroDestino && otroDestino) return ETIQUETA_OTRO_DESTINO[otroDestino]
+    return destinoTexto.trim()
+  }
+
+  /**
+   * Para qué sale el material de la Planta, con el vocabulario del R-05-06.
+   * Un destino de la lista no lo dice: queda vacío, como hasta ahora.
+   */
+  function valorizacionDeLaPlanta(): TipoValorizacion | null {
+    if (destino === VECINO) return 'vecino'
+    if (destino !== OTRO_DESTINO || !otroDestino) return null
+    return seEscribe(otroDestino) ? 'otro' : otroDestino as TipoValorizacion
   }
 
   /** La pila de la lista que tiene el número escrito, si está. */
@@ -618,13 +677,14 @@ export default function FormularioMovimiento({
       ...comun,
       origen_clase: 'sitio',
       origen_sitio_id: sitioId,
-      // En la Planta al vecino no se le piden datos: la salida se guarda como
-      // texto y la coordinadora la ve igual en su listado. Lo mismo vale para
-      // el destino escrito a mano, que es de donde sale la lista a formalizar.
-      destino_clase: destino === VECINO || destino === OTRO_DESTINO ? 'texto' : 'entidad',
+      // Al vecino se le piden sus datos, como en el punto verde. «Otro
+      // destino…» se guarda como texto: la coordinadora lo ve en su listado y
+      // de ahí sale la lista a formalizar.
+      destino_clase: destino === VECINO ? 'vecino' : destino === OTRO_DESTINO ? 'texto' : 'entidad',
       destino_entidad_id: destino === VECINO || destino === OTRO_DESTINO ? null : destino,
-      destino_detalle:
-        destino === VECINO ? 'Vecino' : destino === OTRO_DESTINO ? destinoTexto.trim() : null,
+      destino_detalle: destino === OTRO_DESTINO ? detalleOtroDestino() : null,
+      vecino: destino === VECINO ? datosDelVecino() : null,
+      tipo_valorizacion: valorizacionDeLaPlanta(),
       autorizado_por_id: autoriza || null,
     }
   }
@@ -634,9 +694,9 @@ export default function FormularioMovimiento({
       if (esPuntoVerde) return vecino.nombre.trim() || 'Vecino'
       return origen === OTRA ? origenTexto.trim() : listas.origenes.find((o) => o.id === origen)?.nombre
     }
-    if (destino === VECINO) return (esPuntoVerde && vecino.nombre.trim()) || 'Vecino'
+    if (destino === VECINO) return vecino.nombre.trim() || 'Vecino'
     if (destino === NUEVA) return entidadNombre.trim()
-    if (destino === OTRO_DESTINO) return destinoTexto.trim()
+    if (destino === OTRO_DESTINO) return detalleOtroDestino()
     return destinoElegido?.nombre
   }
 
@@ -665,7 +725,8 @@ export default function FormularioMovimiento({
       if (destino && destino !== VECINO && destino !== OTRO_DESTINO) {
         recordar(sitioId, 'destino', destino)
       }
-      if (destino === OTRO_DESTINO) recordarDestino(destinoTexto)
+      if (destino === VECINO) recordarBarrio(vecino.barrio)
+      if (destino === OTRO_DESTINO && escribeOtroDestino) recordarDestino(destinoTexto)
       if (autoriza) recordar(sitioId, 'autoriza', autoriza)
     }
     if (llevaTransporte) {
@@ -1089,12 +1150,44 @@ export default function FormularioMovimiento({
             {campos.destino && <span className="error">{campos.destino}</span>}
           </div>
 
+          {destino === VECINO && <BloqueVecino valor={vecino} alCambiar={setVecino} />}
+
           {destino === OTRO_DESTINO && (
+            <div className="campo" data-recorrido="otro-destino">
+              <span className="etiqueta" id="rotulo-otro-destino">¿Cuál es?</span>
+              <div
+                className={`sugerencias ${estilos.valorizaciones}`}
+                role="group"
+                aria-labelledby="rotulo-otro-destino"
+              >
+                {OPCIONES_OTRO_DESTINO.map((o) => (
+                  <button
+                    key={o}
+                    type="button"
+                    aria-pressed={otroDestino === o}
+                    onClick={() => {
+                      // Lo escrito para la organización no es «otra opción», y al revés.
+                      if (o !== otroDestino) setDestinoTexto('')
+                      setOtroDestino(o)
+                    }}
+                  >
+                    {ETIQUETA_OTRO_DESTINO[o]}
+                  </button>
+                ))}
+              </div>
+              {campos.otroDestino && <span className="error">{campos.otroDestino}</span>}
+            </div>
+          )}
+
+          {destino === OTRO_DESTINO && seEscribe(otroDestino) && (
             <DestinoLibre
               valor={destinoTexto}
               sugerencias={destinosEscritos}
               error={campos.destinoTexto}
               alCambiar={setDestinoTexto}
+              {...(otroDestino === 'organizacion'
+                ? { rotulo: '¿Qué organización lo pide?', indicacion: 'El nombre de la organización' }
+                : {})}
             />
           )}
 

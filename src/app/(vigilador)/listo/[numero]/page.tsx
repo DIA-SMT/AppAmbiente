@@ -122,7 +122,8 @@ export default async function Listo({
           <Tilde />
         </span>
         <p className="etiqueta" style={{ margin: 0 }}>
-          {anulado ? `${ETIQUETA_TIPO[movimiento.tipo]} anulado` : `${ETIQUETA_TIPO[movimiento.tipo]} registrado`}
+          {/* «Salida» es femenino: «salida registrada», no «registrado». */}
+          {`${ETIQUETA_TIPO[movimiento.tipo]} ${movimiento.tipo === 'salida' ? (anulado ? 'anulada' : 'registrada') : (anulado ? 'anulado' : 'registrado')}`}
         </p>
         <p
           className="cifras"

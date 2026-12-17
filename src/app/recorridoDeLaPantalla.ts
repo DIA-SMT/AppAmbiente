@@ -228,7 +228,7 @@ const DEL_PUNTO: Pantallas = {
   ],
   '/contenedores': [
     { destino: 'pantalla', titulo: 'Contenedores', texto: 'Los contenedores del punto, con su último retiro. Lo que pedís acá lo ve la coordinación y lo pasa a la empresa.' },
-    { destino: 'pedir', titulo: 'Pedir recambio', texto: 'Tocá «Pedir recambio» cuando esté lleno: con un toque alcanza. «Agregar un detalle» te deja marcarlo urgente o escribir una nota.' },
+    { destino: 'pedir', titulo: 'Pedir recambio', texto: 'Tocá «Pedir recambio» cuando esté lleno. Después tocá «Mandar el aviso por WhatsApp» y enviá el mensaje: así le llega a la coordinación. «Agregar un detalle» te deja marcarlo urgente o escribir una nota.' },
     { destino: 'pedido', titulo: 'Pedido en curso', texto: 'Muestra hace cuánto se pidió y si la coordinación ya avisó. Si lo pediste vos hace menos de 24 horas y todavía no avisaron, podés cancelarlo.' },
   ],
   '/contenedores/salida': [

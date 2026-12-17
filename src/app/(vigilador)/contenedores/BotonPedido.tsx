@@ -10,6 +10,11 @@
  *
  * Cuando el contenedor ya tiene un pedido abierto, el botón desaparece: lo
  * único que queda por hacer es cancelarlo, y solo mientras la base lo permita.
+ *
+ * Y mandarle el aviso por WhatsApp a la coordinadora, que es como se entera de
+ * verdad. Recién pedido, ese es el botón grande: el pedido ya está guardado y
+ * lo que falta es tocar enviar. Es un enlace y no algo que se abre solo porque
+ * el navegador del celular no deja abrir otra app si no fue con un toque.
  */
 
 import { useState, useTransition } from 'react'
@@ -25,6 +30,8 @@ export interface PedidoAbierto {
   demorado: boolean
   /** Dentro de las 24 horas y todavía sin avisar: lo que deja cancelar la base. */
   puedeCancelar: boolean
+  /** El wa.me con el mensaje para la coordinadora, o null si ya avisó o no hay a quién. */
+  whatsapp: string | null
 }
 
 /**
@@ -55,6 +62,10 @@ export default function BotonPedido({
   const [observaciones, setObservaciones] = useState('')
   const [cancelando, setCancelando] = useState(false)
   const [trabajando, iniciar] = useTransition()
+
+  // Pedido recién en esta pantalla, sea nuevo o el que ya estaba: el aviso por
+  // WhatsApp pasa a ser lo que hay que hacer.
+  const recienPedido = Boolean(estado.ok || estado.yaPedido)
 
   function correr(accion: () => Promise<EstadoRecambio>) {
     setEstado({})
@@ -103,6 +114,19 @@ export default function BotonPedido({
             </span>
             <span className="fuerte crecer">{pedido.espera}</span>
           </div>
+
+          {pedido.whatsapp && (
+            <a
+              href={pedido.whatsapp}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={recienPedido
+                ? 'boton grande exito ancho-total'
+                : `boton secundario chico ${estilos.revelar}`}
+            >
+              {recienPedido ? 'Mandar el aviso por WhatsApp' : 'Volver a mandar el aviso por WhatsApp'}
+            </a>
+          )}
 
           {pedido.puedeCancelar && !cancelando && (
             <button

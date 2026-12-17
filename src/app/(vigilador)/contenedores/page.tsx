@@ -10,6 +10,7 @@ import type { PedidoRecambio } from '@/lib/tipos'
 import BotonPedido, { type PedidoAbierto } from './BotonPedido'
 import estilos from './contenedores.module.css'
 import { exigirQuienCarga } from '@/lib/quienCarga'
+import { enlaceDelAviso, hayAvisoPorWhatsapp } from '@/lib/avisoWhatsapp'
 
 export const dynamic = 'force-dynamic'
 
@@ -58,7 +59,7 @@ function ultimoRetiro(valor: string | null): string {
 }
 
 /** Lo que la pantalla necesita saber del pedido abierto de un contenedor. */
-function comoAbierto(pedido: PedidoRecambio, perfilId: string): PedidoAbierto {
+function comoAbierto(pedido: PedidoRecambio, perfilId: string, punto: string): PedidoAbierto {
   const horas = Number(pedido.horas_totales)
   return {
     id: pedido.id,
@@ -74,6 +75,18 @@ function comoAbierto(pedido: PedidoRecambio, perfilId: string): PedidoAbierto {
       pedido.estado === 'pedido' &&
       pedido.pedido_por_id === perfilId &&
       Number.isFinite(horas) && horas < HORAS_PARA_CANCELAR_PEDIDO,
+    // Mientras la coordinación no lo marcó como avisado, el aviso por WhatsApp
+    // sigue a mano: el vigilador que pidió y cerró WhatsApp sin enviar, o que
+    // pidió por Migue, todavía lo puede mandar. Después ya no hace falta.
+    whatsapp: pedido.estado === 'pedido'
+      ? enlaceDelAviso({
+          punto,
+          material: pedido.material,
+          urgente: pedido.urgente,
+          observaciones: pedido.observaciones,
+          quien: pedido.pedido_por,
+        })
+      : null,
   }
 }
 
@@ -133,7 +146,9 @@ export default async function Contenedores() {
       <p className="menor gris" style={{ margin: 0 }}>{sitio.nombre}</p>
 
       <div className="aviso">
-        Lo que pedís acá lo ve la coordinación con la hora, y ella lo pasa a la empresa.
+        {hayAvisoPorWhatsapp()
+          ? 'Pedilo acá y mandale el aviso por WhatsApp a la coordinación: ella lo pasa a la empresa.'
+          : 'Lo que pedís acá lo ve la coordinación con la hora, y ella lo pasa a la empresa.'}
       </div>
 
       {contenedores.length === 0 ? (
@@ -167,7 +182,7 @@ export default async function Contenedores() {
                 <BotonPedido
                   contenedorId={c.id}
                   corriente={c.material ?? c.codigo}
-                  pedido={pedido ? comoAbierto(pedido, sesion.perfilId) : null}
+                  pedido={pedido ? comoAbierto(pedido, sesion.perfilId, sitio.nombre) : null}
                 />
               </li>
             )

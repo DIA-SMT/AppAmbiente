@@ -7,6 +7,11 @@
  * Verdes. El resto sigue igual —la coordinación habla con la empresa por
  * WhatsApp— y los textos de acá no prometen otra cosa: si el vigilador creyera
  * que la app le avisa a la empresa, nadie escribiría el mensaje.
+ *
+ * Con AVISO_RECAMBIO_WHATSAPP puesto, el pedido además se le manda por WhatsApp
+ * a la coordinadora (ver src/lib/avisoWhatsapp.ts). Lo manda el vigilador con un
+ * toque, así que el texto dice que falta ese toque: un pedido guardado que
+ * nadie avisó es el mismo pedido que nadie ve.
  */
 
 import { revalidatePath } from 'next/cache'
@@ -16,6 +21,7 @@ import { cancelarPedido, pedirRecambio } from '@/lib/datos'
 import { UUID } from '@/lib/recursos'
 import { FALTA_NOMBRE, quienCarga } from '@/lib/quienCarga'
 import { sesionActual, type Sesion } from '@/lib/sesion'
+import { hayAvisoPorWhatsapp } from '@/lib/avisoWhatsapp'
 
 export interface EstadoRecambio {
   ok?: boolean
@@ -81,16 +87,22 @@ export async function pedirElRecambio(
 
   // Pedir dos veces lo mismo no lo apura y ensuciaría el tiempo de respuesta,
   // así que la segunda vez no se crea nada. No es un error: es el mismo pedido.
+  const conWhatsapp = hayAvisoPorWhatsapp()
+
   if (hecho.yaPedido) {
     return {
       yaPedido: true,
-      aviso: `El ${cual} ya estaba pedido. Sigue valiendo ese pedido: volver a pedirlo no lo apura.`,
+      aviso: `El ${cual} ya estaba pedido. Sigue valiendo ese pedido: volver a pedirlo no lo apura.${
+        conWhatsapp ? ' Si no mandaste el aviso por WhatsApp, mandalo ahora.' : ''
+      }`,
     }
   }
 
   return {
     ok: true,
-    aviso: `Queda pedido el recambio del ${cual}${urgente ? ', como urgente' : ''}. Ahora la coordinación lo pasa a la empresa.`,
+    aviso: conWhatsapp
+      ? `Queda pedido el recambio del ${cual}${urgente ? ', como urgente' : ''}. Falta un paso: mandale el aviso por WhatsApp a la coordinación.`
+      : `Queda pedido el recambio del ${cual}${urgente ? ', como urgente' : ''}. Ahora la coordinación lo pasa a la empresa.`,
   }
 }
 

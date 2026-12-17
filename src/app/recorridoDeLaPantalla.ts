@@ -109,7 +109,7 @@ const DEL_PANEL: Pantallas = {
     { destino: 'unidades', titulo: 'Unidades', texto: 'En qué se mide cada material: camión, bolsa, tambor, kilos. La equivalencia en m³ es lo que deja comparar en el tablero materiales que se miden distinto.' },
     { destino: 'sitios', titulo: 'Puntos y Planta', texto: 'Los predios de la Planta y los puntos verdes. Cada vigilador carga en el suyo, y el código corto es el que identifica a cada lugar en todas las pantallas.' },
     { destino: 'entidades', titulo: 'Entidades', texto: 'De dónde viene y a dónde va el material: empresas, carreros, organizaciones. Cada una se habilita como origen, como destino o las dos, y así aparece al registrar.' },
-    { destino: 'vehiculos', titulo: 'Vehículos', texto: 'Las patentes que se eligen al registrar un ingreso o una salida. Si tiene la capacidad cargada, el celular propone ese volumen y no hay que estimarlo a ojo.' },
+    { destino: 'vehiculos', titulo: 'Vehículos', texto: 'Las patentes que se sugieren al registrar un ingreso o una salida. Si tiene la capacidad cargada, el celular propone ese volumen y no hay que estimarlo a ojo. Las que escribe un vigilador y no estaban se suman solas con tipo «otro»: completales el tipo, la capacidad y a quién pertenece.' },
     { destino: 'personas', titulo: 'Personas', texto: 'Choferes, autorizantes, operarios y vigiladores. El rol define en qué lista del celular aparece cada uno, y el punto, en cuál se lo ofrece.' },
   ],
   '/listas/*': [

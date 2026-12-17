@@ -251,6 +251,19 @@ export async function crearMovimiento(
         pilaId = fila.id
       }
 
+      // La patente escrita a mano que no estaba en la lista del celular. Como
+      // la pila: una función definidora la busca y, si no existe, la da de
+      // alta a nombre de la empresa de la que vino, así la próxima vez aparece
+      // entre sus patentes.
+      let vehiculoId = datos.vehiculo_id ?? null
+      if (!vehiculoId && datos.vehiculo_patente?.trim()) {
+        const [fila] = await tx.consultar<{ id: string }>(
+          'select app.vehiculo_por_patente($1, $2) as id',
+          [datos.vehiculo_patente.trim(), datos.tipo === 'ingreso' ? datos.origen_entidad_id ?? null : null],
+        )
+        vehiculoId = fila.id
+      }
+
       // Un ingreso lo trae el vecino; una salida se la lleva él.
       const esIngreso = datos.tipo === 'ingreso'
       const origenVecino  = esIngreso ? vecinoId : (datos.origen_vecino_id ?? null)
@@ -282,7 +295,7 @@ export async function crearMovimiento(
           origenVecino, datos.origen_detalle ?? null,
           destinoClase, datos.destino_sitio_id ?? null, destinoEntidad,
           destinoVecino, datos.destino_detalle ?? null,
-          datos.vehiculo_id ?? null, datos.chofer_id ?? null,
+          vehiculoId, datos.chofer_id ?? null,
           datos.autorizado_por_id ?? null, datos.vigilador_id ?? null,
           datos.tipo_valorizacion ?? null, datos.vecino?.sin_datos ?? datos.vecino_sin_datos ?? false,
           datos.observaciones?.trim() || null,

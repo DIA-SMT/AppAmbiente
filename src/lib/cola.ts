@@ -73,6 +73,8 @@ export interface MovimientoDelCelular {
   /** El número escrito a mano cuando la pila no estaba en la lista. */
   pila_numero?: number | null
   vehiculo_id?: string | null
+  /** La patente escrita a mano cuando no estaba en la lista. */
+  vehiculo_patente?: string | null
   chofer_id?: string | null
   autorizado_por_id?: string | null
   vigilador_id?: string | null
@@ -202,6 +204,7 @@ function leer(valor: unknown): MovimientoDelCelular {
     pila_id: opcional(m.pila_id, uuid),
     pila_numero: opcional(m.pila_numero, numeroDePila),
     vehiculo_id: opcional(m.vehiculo_id, uuid),
+    vehiculo_patente: opcional(m.vehiculo_patente, (v) => texto(v, 20, 3)),
     chofer_id: opcional(m.chofer_id, uuid),
     autorizado_por_id: opcional(m.autorizado_por_id, uuid),
     vigilador_id: opcional(m.vigilador_id, uuid),

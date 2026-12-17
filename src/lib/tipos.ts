@@ -222,6 +222,11 @@ export interface MovimientoNuevo {
   destino_vecino_id?: string | null
   destino_detalle?: string | null
   vehiculo_id?: string | null
+  /**
+   * La patente escrita a mano, cuando no coincide con ninguna de la lista del
+   * celular. La base la busca y, si no existe, la da de alta.
+   */
+  vehiculo_patente?: string | null
   chofer_id?: string | null
   autorizado_por_id?: string | null
   vigilador_id?: string | null

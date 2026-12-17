@@ -233,11 +233,16 @@ function recordarDestino(destino: string) {
   }
 }
 
+/** La misma cuenta que app.normalizar_patente: «ab 123-cd» es AB123CD. */
+function patenteNormalizada(texto: string): string {
+  return texto.replace(/[^A-Za-z0-9]/g, '').toUpperCase()
+}
+
 /**
- * Los vehículos de una empresa. Con la procedencia elegida, la patente ofrece
- * solo esos: el camión que trae la poda es de quien la trae. Sin procedencia,
- * con «otra» o con una empresa que no tiene vehículos cargados, la lista vuelve
- * vacía y se ofrecen todos: un select sin opciones no deja cargar la patente.
+ * Los vehículos de una empresa. Con la procedencia elegida van como atajo
+ * arriba de la patente: el camión que trae la poda es de quien la trae. Sin
+ * procedencia, con «otra» o con una empresa sin vehículos cargados la lista
+ * vuelve vacía y no hay atajos: se escribe y listo.
  */
 function vehiculosDe(vehiculos: Vehiculo[], entidadId: string): Vehiculo[] {
   if (!entidadId || entidadId === OTRA) return []
@@ -358,10 +363,23 @@ export default function FormularioMovimiento({
   // Mientras la coordinación no cargue a nadie con el rol de autorizante, la
   // salida no lo pide: una lista vacía obligatoria no deja registrar nada.
   const hayAutorizantes = listas.autorizantes.length > 0
-  const [vehiculo, setVehiculo] = useState('')
-  // Con la empresa elegida se ven solo sus patentes; esto abre la lista entera
-  // por si el camión no está cargado a nombre de ella.
-  const [todasLasPatentes, setTodasLasPatentes] = useState(false)
+  // La patente se escribe: con cientos de vehículos cargados, buscarla en una
+  // lista era bajar y bajar, y el camión que no estaba no se podía anotar. Lo
+  // escrito se compara normalizado con las cargadas; si coincide viaja el id,
+  // y si no, viaja el texto y la base la da de alta.
+  const [patenteTexto, setPatenteTexto] = useState('')
+  const vehiculoPorPatente = useMemo(
+    () => new Map(listas.vehiculos.map((v) => [patenteNormalizada(v.patente), v.id])),
+    [listas.vehiculos],
+  )
+  const patenteNorm = patenteNormalizada(patenteTexto)
+  const vehiculo = vehiculoPorPatente.get(patenteNorm) ?? ''
+  /** Escrita y no está en la lista: se manda como texto. */
+  const patenteNueva = patenteNorm.length > 0 && !vehiculo
+  /** Poner un vehículo de la lista es escribir su patente. */
+  function setVehiculo(id: string) {
+    setPatenteTexto(listas.vehiculos.find((v) => v.id === id)?.patente ?? '')
+  }
   const [chofer, setChofer] = useState('')
   const [observaciones, setObservaciones] = useState('')
   const [vecino, setVecino] = useState<DatosVecino>(VECINO_VACIO)
@@ -412,8 +430,9 @@ export default function FormularioMovimiento({
 
   const vehiculosDeLaEmpresa =
     tipo === 'ingreso' && !esPuntoVerde ? vehiculosDe(listas.vehiculos, origen) : []
-  const filtraPatentes = vehiculosDeLaEmpresa.length > 0 && !todasLasPatentes
-  const vehiculosOfrecidos = filtraPatentes ? vehiculosDeLaEmpresa : listas.vehiculos
+  // Los de la empresa elegida van como atajo arriba del campo; las sugerencias
+  // mientras se escribe son todas, por si el camión no está a nombre de ella.
+  const filtraPatentes = vehiculosDeLaEmpresa.length > 0
 
   /**
    * Al cambiar la empresa, la patente que estaba puesta se va si no es suya, y
@@ -421,7 +440,6 @@ export default function FormularioMovimiento({
    */
   function elegirOrigen(id: string) {
     setOrigen(id)
-    setTodasLasPatentes(false)
     const suyos = vehiculosDe(listas.vehiculos, id)
     if (suyos.length === 0 || suyos.some((v) => v.id === vehiculo)) return
     setVehiculo(suyos.length === 1 ? suyos[0].id : '')
@@ -525,6 +543,13 @@ export default function FormularioMovimiento({
     })
     if (cargadas().length === 0) campos['material-0'] ??= 'Elegí qué material es y cuánto.'
 
+    // Los mismos límites que pone la base al dar de alta una patente nueva.
+    if (llevaTransporte && patenteNueva && (patenteNorm.length < 3 || patenteNorm.length > 12)) {
+      campos.vehiculo = patenteNorm.length < 3
+        ? 'La patente es muy corta: revisala, o borrala si no hay vehículo.'
+        : 'La patente es muy larga: revisala.'
+    }
+
     if (tipo === 'ingreso') {
       // Los datos del vecino son todos opcionales: nunca frenan un registro.
       if (!esPuntoVerde) {
@@ -625,6 +650,7 @@ export default function FormularioMovimiento({
         unidad_id: f.unidad || porId.get(f.material)?.unidad_default_id || '',
       })),
       vehiculo_id: llevaTransporte ? vehiculo || null : null,
+      vehiculo_patente: llevaTransporte && patenteNueva ? patenteTexto.trim() : null,
       chofer_id: llevaTransporte ? chofer || null : null,
       ...pilaDeclarada(),
       vigilador_id: vigiladorDelTurno(),
@@ -1288,32 +1314,53 @@ export default function FormularioMovimiento({
       {/* ── Transporte ─────────────────────────────────────────────────── */}
       {llevaTransporte && (
         <>
+          {/* Se escribe, con las cargadas como sugerencia mientras se tipea.
+              Los camiones de la empresa elegida van como atajo arriba. */}
           <div className="campo">
-            <div className="fila-entre">
-              <label className="etiqueta" htmlFor="vehiculo">Patente</label>
-              {filtraPatentes && (
-                <button
-                  type="button"
-                  className="boton fantasma chico"
-                  onClick={() => setTodasLasPatentes(true)}
-                >
-                  Ver todas
-                </button>
-              )}
-            </div>
-            <select id="vehiculo" className="control" value={vehiculo} onChange={(e) => setVehiculo(e.target.value)}>
-              <option value="">Sin vehículo</option>
-              {vehiculosOfrecidos.map((v) => (
-                <option key={v.id} value={v.id}>{v.patente}</option>
-              ))}
-            </select>
-            {filtraPatentes && origenElegido && (
-              <span className="ayuda">
-                {vehiculosDeLaEmpresa.length === 1
-                  ? `El único vehículo cargado de ${origenElegido.nombre}.`
-                  : `Los ${vehiculosDeLaEmpresa.length} vehículos cargados de ${origenElegido.nombre}.`}
-              </span>
+            <label id="rotulo-vehiculo" htmlFor="vehiculo">Patente</label>
+            {filtraPatentes && (
+              <div className={`sugerencias ${estilos.cantidades}`} role="group" aria-labelledby="rotulo-vehiculo">
+                {vehiculosDeLaEmpresa.map((v) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    aria-pressed={vehiculo === v.id}
+                    onClick={() => setVehiculo(v.id)}
+                  >
+                    {v.patente}
+                  </button>
+                ))}
+              </div>
             )}
+            <input
+              id="vehiculo"
+              className="control"
+              type="text"
+              list="patentes-cargadas"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              maxLength={20}
+              placeholder="Escribí la patente"
+              value={patenteTexto}
+              aria-invalid={campos.vehiculo ? true : undefined}
+              onChange={(e) => setPatenteTexto(e.target.value)}
+            />
+            <datalist id="patentes-cargadas">
+              {listas.vehiculos.map((v) => (
+                <option key={v.id} value={v.patente} />
+              ))}
+            </datalist>
+            <span className="ayuda">
+              {!patenteNorm
+                ? filtraPatentes && origenElegido
+                  ? `Tocá una de ${origenElegido.nombre} o escribila. Vacía si no hay vehículo.`
+                  : 'Vacía si no hay vehículo.'
+                : patenteNueva
+                  ? `La patente ${patenteTexto.trim().toUpperCase()} no está cargada: se anota igual y queda en la lista.`
+                  : 'Ya está cargada.'}
+            </span>
+            {campos.vehiculo && <span className="error">{campos.vehiculo}</span>}
           </div>
 
           <div className="campo">
